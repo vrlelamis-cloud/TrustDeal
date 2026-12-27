@@ -8,8 +8,8 @@ if (process.env.VERCEL_ENV === "production") {
   if (!direct) { console.error("Base absente : relie le projet Supabase à ce projet Vercel, puis redéploie."); process.exit(1); }
   run("node scripts/migrate.mjs", { DATABASE_URL: direct });
   if ((process.env.PAYMENT_PROVIDER ?? "sandbox") === "sandbox") {
-    if (process.env.SEED_DEMO_PASSWORD && process.env.SEED_ADMIN_PASSWORD) run("npx tsx prisma/seed.ts", { DATABASE_URL: direct });
-    else console.log("Données de démo ignorées : SEED_DEMO_PASSWORD et SEED_ADMIN_PASSWORD ne sont pas renseignés.");
+    // Sans mot de passe choisi, il est généré et affiché une seule fois dans ce journal, privé à l'équipe Vercel
+    run("npx tsx prisma/seed.ts", { DATABASE_URL: direct });
   }
 }
 run("npx next build");
