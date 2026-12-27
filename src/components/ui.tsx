@@ -1,0 +1,95 @@
+import Link from "next/link";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { ChevronLeft, Loader2 } from "lucide-react";
+import type { TransactionStatus } from "@/generated/prisma/enums";
+import type { Lang } from "@/lib/i18n";
+import { pick, STATUS, STATUS_TONE } from "@/lib/labels";
+
+const VARIANT = {
+  primary: "bg-primary text-white hover:brightness-110",
+  safe: "bg-[#15803d] text-white hover:brightness-110",
+  danger: "bg-alert text-white hover:brightness-110",
+  secondary: "bg-primary-soft text-primary-strong hover:brightness-95",
+  ghost: "border border-line text-ink hover:bg-sunken",
+  light: "bg-white text-[#102a56] hover:bg-[#e4edfd]",
+};
+export type Variant = keyof typeof VARIANT;
+export const buttonClass = (v: Variant = "primary", extra = "") =>
+  `inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-center font-semibold transition active:scale-[0.98] disabled:pointer-events-none disabled:opacity-55 ${VARIANT[v]} ${extra}`;
+
+export function Button({ variant = "primary", busy, className = "", children, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; busy?: boolean }) {
+  return (
+    <button {...p} disabled={busy || p.disabled} aria-busy={busy} className={buttonClass(variant, className)}>
+      {busy && <Loader2 className="size-5 animate-spin" aria-hidden />}
+      {children}
+    </button>
+  );
+}
+export function ButtonLink({ href, variant = "primary", className = "", children }: { href: string; variant?: Variant; className?: string; children: ReactNode }) {
+  return <Link href={href} className={buttonClass(variant, className)}>{children}</Link>;
+}
+
+export const Card = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
+  <section className={`rounded-[1.25rem] border border-line bg-surface p-4 sm:p-5 ${className}`}>{children}</section>
+);
+
+export function PageTitle({ title, back, backLabel, children }: { title: string; back?: string; backLabel?: string; children?: ReactNode }) {
+  return (
+    <header className="mb-5">
+      {back && (
+        <Link href={back} className="-ml-2 mb-1 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 font-semibold text-primary-strong">
+          <ChevronLeft className="size-5" aria-hidden />{backLabel}
+        </Link>
+      )}
+      <h1 className="text-[1.75rem]">{title}</h1>
+      {children && <div className="mt-1.5 max-w-prose text-soft">{children}</div>}
+    </header>
+  );
+}
+
+const TONE = {
+  blue: "bg-primary-soft text-primary-strong", green: "bg-safe-soft text-safe-ink", red: "bg-alert-soft text-alert-ink",
+  amber: "bg-wait-soft text-wait-ink", grey: "bg-sunken text-soft",
+};
+export type Tone = keyof typeof TONE;
+export const Pill = ({ tone = "grey", children }: { tone?: Tone; children: ReactNode }) => (
+  <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-sm font-semibold ${TONE[tone]}`}>{children}</span>
+);
+export const StatusPill = ({ status, lang }: { status: TransactionStatus; lang: Lang }) => <Pill tone={STATUS_TONE[status]}>{pick(STATUS[status], lang)}</Pill>;
+
+export const Notice = ({ tone = "blue", title, children }: { tone?: Tone; title?: string; children?: ReactNode }) => (
+  <div className={`rounded-xl px-4 py-3 ${TONE[tone]}`}>
+    {title && <p className="font-bold">{title}</p>}
+    {children && <div>{children}</div>}
+  </div>
+);
+
+export const Empty = ({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) => (
+  <div className="rounded-[1.25rem] border-2 border-dashed border-line px-5 py-10 text-center">
+    <p className="font-display text-xl font-bold">{title}</p>
+    {children && <p className="mx-auto mt-1 max-w-sm text-soft">{children}</p>}
+    {action && <div className="mt-5">{action}</div>}
+  </div>
+);
+
+export const Rows = ({ items }: { items: [ReactNode, ReactNode][] }) => (
+  <dl className="divide-y divide-line">
+    {items.map(([k, v], i) => (
+      <div key={i} className="flex items-baseline justify-between gap-4 py-2.5">
+        <dt className="text-soft">{k}</dt>
+        <dd className="text-right font-semibold wrap-anywhere">{v}</dd>
+      </div>
+    ))}
+  </dl>
+);
+
+export function Pager({ page, pages, href, labels }: { page: number; pages: number; href: (p: number) => string; labels: [string, string] }) {
+  if (pages < 2) return null;
+  return (
+    <nav className="mt-5 flex items-center justify-between gap-3">
+      {page > 1 ? <ButtonLink variant="ghost" href={href(page - 1)}>{labels[0]}</ButtonLink> : <span />}
+      <span className="text-soft">{page} / {pages}</span>
+      {page < pages ? <ButtonLink variant="ghost" href={href(page + 1)}>{labels[1]}</ButtonLink> : <span />}
+    </nav>
+  );
+}

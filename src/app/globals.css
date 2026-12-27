@@ -1,0 +1,89 @@
+@import "tailwindcss";
+@import "@fontsource-variable/bricolage-grotesque/wght.css";
+@import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --page: #f4f7fb;
+  --surface: #ffffff;
+  --sunken: #eaf0f8;
+  --line: #d6e0ee;
+  --ink: #102a56;
+  --soft: #4c6085;
+  --primary: #1456d9;
+  --primary-strong: #0f46b3;
+  --primary-soft: #e4edfd;
+  --safe: #16a34a;
+  --safe-ink: #11713a;
+  --safe-soft: #e0f5e8;
+  --alert: #dc2626;
+  --alert-ink: #b91c1c;
+  --alert-soft: #fde8e8;
+  --wait-ink: #8a4b04;
+  --wait-soft: #fdf0d8;
+  --hero: #102a56;
+}
+.dark {
+  color-scheme: dark;
+  --page: #0a1a36;
+  --surface: #102a56;
+  --sunken: #0c2146;
+  --line: #28467c;
+  --ink: #f1f6ff;
+  --soft: #b0c2e2;
+  --primary: #2f6be8;
+  --primary-strong: #82adff;
+  --primary-soft: #1b3f7d;
+  --safe: #22b558;
+  --safe-ink: #7be3a2;
+  --safe-soft: #11452f;
+  --alert: #dc2626;
+  --alert-ink: #ffa9a9;
+  --alert-soft: #55222d;
+  --wait-ink: #ffcf87;
+  --wait-soft: #4a3820;
+  --hero: #0c2146;
+}
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-primary: var(--primary);
+  --color-primary-strong: var(--primary-strong);
+  --color-primary-soft: var(--primary-soft);
+  --color-safe: var(--safe);
+  --color-safe-ink: var(--safe-ink);
+  --color-safe-soft: var(--safe-soft);
+  --color-alert: var(--alert);
+  --color-alert-ink: var(--alert-ink);
+  --color-alert-soft: var(--alert-soft);
+  --color-wait-ink: var(--wait-ink);
+  --color-wait-soft: var(--wait-soft);
+  --color-hero: var(--hero);
+  --font-sans: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
+}
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; text-size-adjust: 100%; }
+  body { background: var(--page); color: var(--ink); font-family: var(--font-sans); line-height: 1.5; }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.15; letter-spacing: -0.015em; text-wrap: balance; }
+  button, a, label, select, summary { touch-action: manipulation; }
+  button:not(:disabled), select, summary { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+  ::placeholder { color: var(--soft); opacity: 0.75; }
+}
+@layer components {
+  .amount { font-family: var(--font-display); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; white-space: nowrap; }
+}
+@keyframes coin-hold { 50% { transform: scale(1.12); } }
+.coin-hold { animation: coin-hold 1.8s ease-in-out infinite; }
+@keyframes seal { from { transform: scale(0.8); opacity: 0; } }
+.seal { animation: seal 0.5s cubic-bezier(0.2, 1.3, 0.4, 1); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

@@ -1,0 +1,645 @@
+// TrustDeal — schéma de données (PostgreSQL)
+// Règles : tous les montants sont des entiers de FCFA (XAF). Aucun flottant.
+// Les tables financières utilisent onDelete: Restrict : un historique ne se supprime pas.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum AdminPermission {
+  USERS_READ
+  USERS_SUSPEND
+  TRANSACTIONS_READ
+  PAYMENTS_READ
+  PAYMENTS_RETRY
+  DISPUTES_MANAGE
+  REPORTS_MANAGE
+  IDENTITY_REVIEW
+  SETTINGS_MANAGE
+  AUDIT_READ
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum Locale {
+  FR
+  EN
+}
+
+enum VerificationType {
+  EMAIL
+  PHONE
+  IDENTITY
+}
+
+enum VerificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum TokenPurpose {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+  PHONE_VERIFICATION
+  PHONE_LOGIN
+}
+
+enum ProductCategory {
+  PHONES
+  COMPUTERS
+  ELECTRONICS
+  FASHION
+  APPLIANCES
+  FURNITURE
+  OTHER
+}
+
+enum DeliveryMethod {
+  HAND_DELIVERY
+  BUS_AGENCY
+  COURIER
+  PICKUP_POINT
+}
+
+enum FeePayer {
+  BUYER
+  SELLER
+  SPLIT
+}
+
+enum TransactionStatus {
+  AWAITING_BUYER
+  AWAITING_PAYMENT
+  PAYMENT_PROCESSING
+  PAYMENT_CONFIRMED
+  SHIPMENT_AUTHORIZED
+  SHIPPED
+  RECEIVED
+  DISPUTED
+  PAYOUT_CONFIRMED
+  CANCELLED
+  REFUNDED
+}
+
+enum ActorType {
+  USER
+  ADMIN
+  SYSTEM
+  PROVIDER
+}
+
+enum InvitationStatus {
+  ACTIVE
+  ACCEPTED
+  REVOKED
+  EXPIRED
+}
+
+enum PaymentKind {
+  COLLECTION
+  PAYOUT
+  REFUND
+}
+
+enum PaymentStatus {
+  CREATED
+  PROCESSING
+  CONFIRMED
+  FAILED
+}
+
+enum PaymentMethod {
+  MTN_MOMO
+  ORANGE_MONEY
+}
+
+enum DisputeReason {
+  NOT_RECEIVED
+  NOT_AS_DESCRIBED
+  DAMAGED
+  DELIVERY_DISAGREEMENT
+  OTHER
+}
+
+enum DisputeStatus {
+  OPEN
+  UNDER_REVIEW
+  INFO_REQUIRED
+  RESOLVED
+  CLOSED
+}
+
+enum DisputeOutcome {
+  REFUND_BUYER
+  RELEASE_SELLER
+  RESUME_TRANSACTION
+}
+
+enum NotificationType {
+  INVITATION_RECEIVED
+  TRANSACTION_ACCEPTED
+  PAYMENT_CONFIRMED
+  PAYMENT_FAILED
+  SHIPMENT_DECLARED
+  RECEIPT_CONFIRMED
+  DISPUTE_OPENED
+  DISPUTE_UPDATED
+  TRANSACTION_COMPLETED
+  TRANSACTION_CANCELLED
+  REFUND_CONFIRMED
+  ACCOUNT
+}
+
+enum ReportReason {
+  SUSPECTED_FRAUD
+  PROHIBITED_PRODUCT
+  ABUSIVE_BEHAVIOUR
+  TRUSTSCORE_CORRECTION
+  OTHER
+}
+
+enum ReportStatus {
+  OPEN
+  REVIEWED
+  DISMISSED
+}
+
+enum FilePurpose {
+  PRODUCT_PHOTO
+  DISPUTE_EVIDENCE
+  IDENTITY_DOCUMENT
+}
+
+model User {
+  id              String            @id @default(uuid()) @db.Uuid
+  email           String            @unique
+  phone           String?           @unique
+  phoneVerifiedAt DateTime?
+  /// Numéro en attente de validation par code
+  pendingPhone    String?
+  emailVerifiedAt DateTime?
+  passwordHash    String
+  firstName       String
+  lastName        String
+  city            String?
+  bio             String?
+  locale          Locale            @default(FR)
+  role            Role              @default(USER)
+  permissions     AdminPermission[]
+  status          UserStatus        @default(ACTIVE)
+  emailNotifications Boolean        @default(true)
+  isDemo          Boolean           @default(false)
+  termsAcceptedAt DateTime
+  deletedAt       DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  sessions       Session[]
+  tokens         AuthToken[]
+  verifications  UserVerification[]
+  sales          Transaction[]      @relation("Seller")
+  purchases      Transaction[]      @relation("Buyer")
+  products       Product[]
+  notifications  Notification[]
+  trustScore     TrustScore?
+  reviewsGiven   Review[]           @relation("ReviewAuthor")
+  reviewsReceived Review[]          @relation("ReviewTarget")
+  files          StoredFile[]
+  disputesOpened Dispute[]
+  disputeMessages DisputeMessage[]
+  reportsMade    Report[]           @relation("Reporter")
+  reportsAgainst Report[]           @relation("Reported")
+  adminActions   AdminAction[]
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+model Session {
+  id         String   @id @default(uuid()) @db.Uuid
+  tokenHash  String   @unique
+  userId     String   @db.Uuid
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userAgent  String?
+  expiresAt  DateTime
+  lastSeenAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model AuthToken {
+  id        String       @id @default(uuid()) @db.Uuid
+  userId    String       @db.Uuid
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose   TokenPurpose
+  tokenHash String       @unique
+  attempts  Int          @default(0)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime     @default(now())
+
+  @@index([userId, purpose])
+}
+
+model UserVerification {
+  id            String             @id @default(uuid()) @db.Uuid
+  userId        String             @db.Uuid
+  user          User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  type          VerificationType
+  status        VerificationStatus @default(PENDING)
+  /// Qui a validé : "email-link", "otp:<fournisseur>" ou "manual-review". Jamais "automatique".
+  method        String
+  documentId    String?            @unique @db.Uuid
+  document      StoredFile?        @relation(fields: [documentId], references: [id], onDelete: SetNull)
+  rejectReason  String?
+  reviewedAt    DateTime?
+  reviewedById  String?            @db.Uuid
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  @@index([userId, type])
+  @@index([type, status])
+}
+
+model StoredFile {
+  id         String      @id @default(uuid()) @db.Uuid
+  ownerId    String      @db.Uuid
+  owner      User        @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  purpose    FilePurpose
+  mimeType   String
+  sizeBytes  Int
+  sha256     String
+  /// Contenu (adaptateur de stockage "database"). Null si purgé ou stocké ailleurs.
+  data       Bytes?
+  createdAt  DateTime    @default(now())
+
+  productId    String?           @db.Uuid
+  product      Product?          @relation(fields: [productId], references: [id], onDelete: Restrict)
+  position     Int               @default(0)
+  evidence     DisputeEvidence?
+  verification UserVerification?
+
+  @@index([ownerId, purpose])
+  @@index([productId])
+}
+
+model Product {
+  id          String          @id @default(uuid()) @db.Uuid
+  sellerId    String          @db.Uuid
+  seller      User            @relation(fields: [sellerId], references: [id], onDelete: Restrict)
+  name        String
+  description String
+  category    ProductCategory
+  photos      StoredFile[]
+  transaction Transaction?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@index([sellerId])
+}
+
+model Transaction {
+  id        String            @id @default(uuid()) @db.Uuid
+  /// Référence lisible et non prévisible (ex. TD-7K3QX9MBWA)
+  reference String            @unique
+  productId String            @unique @db.Uuid
+  product   Product           @relation(fields: [productId], references: [id], onDelete: Restrict)
+  sellerId  String            @db.Uuid
+  seller    User              @relation("Seller", fields: [sellerId], references: [id], onDelete: Restrict)
+  buyerId   String?           @db.Uuid
+  buyer     User?             @relation("Buyer", fields: [buyerId], references: [id], onDelete: Restrict)
+  status    TransactionStatus @default(AWAITING_BUYER)
+  /// Statut à restaurer si un litige se termine par une reprise
+  statusBeforeDispute TransactionStatus?
+
+  // Montants figés à la création, en FCFA entiers
+  priceXaf            Int
+  deliveryFeeXaf      Int      @default(0)
+  commissionBps       Int
+  commissionXaf       Int
+  commissionBuyerXaf  Int
+  commissionSellerXaf Int
+  totalPaidXaf        Int
+  sellerNetXaf        Int
+  feePayer            FeePayer
+
+  sellerCity        String
+  deliveryCity      String
+  deliveryMethod    DeliveryMethod
+  receiptConditions String
+
+  buyerAcceptedTermsAt DateTime?
+  completedAt          DateTime?
+  cancelledAt          DateTime?
+  cancelReason         String?
+  isDemo               Boolean   @default(true)
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  events      TransactionEvent[]
+  invitations TransactionInvitation[]
+  payments    Payment[]
+  delivery    Delivery?
+  disputes    Dispute[]
+  review      Review?
+  reports     Report[]
+
+  @@index([sellerId, status])
+  @@index([buyerId, status])
+  @@index([status, createdAt])
+  @@index([createdAt])
+}
+
+/// Journal en ajout seul (déclencheur SQL : UPDATE et DELETE refusés)
+model TransactionEvent {
+  id            String             @id @default(uuid()) @db.Uuid
+  transactionId String             @db.Uuid
+  transaction   Transaction        @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  seq           Int                @default(autoincrement())
+  fromStatus    TransactionStatus?
+  toStatus      TransactionStatus
+  actorType     ActorType
+  actorId       String?            @db.Uuid
+  note          String?
+  createdAt     DateTime           @default(now())
+
+  @@index([transactionId, seq])
+}
+
+model TransactionInvitation {
+  id            String           @id @default(uuid()) @db.Uuid
+  transactionId String           @db.Uuid
+  transaction   Transaction      @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  /// 192 bits aléatoires. Ne donne accès qu'à la fiche publique, jamais aux données privées.
+  token         String           @unique
+  status        InvitationStatus @default(ACTIVE)
+  invitedEmail  String?
+  expiresAt     DateTime
+  acceptedAt    DateTime?
+  revokedAt     DateTime?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@index([transactionId, status])
+  @@index([status, expiresAt])
+}
+
+model Payment {
+  id             String         @id @default(uuid()) @db.Uuid
+  transactionId  String         @db.Uuid
+  transaction    Transaction    @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  kind           PaymentKind
+  status         PaymentStatus  @default(CREATED)
+  provider       String
+  method         PaymentMethod?
+  amountXaf      Int
+  currency       String         @default("XAF")
+  /// Numéro masqué (ex. 6•• •• •• 42). Le numéro complet n'est pas conservé ici.
+  payerPhoneMasked String?
+  idempotencyKey String         @unique
+  providerRef    String?
+  failureReason  String?
+  isSandbox      Boolean
+  confirmedAt    DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  events PaymentEvent[]
+
+  @@unique([provider, providerRef])
+  @@index([transactionId, kind])
+  @@index([status, createdAt])
+}
+
+/// Notifications reçues du prestataire. Unicité = protection contre les webhooks dupliqués.
+model PaymentEvent {
+  id              String   @id @default(uuid()) @db.Uuid
+  paymentId       String   @db.Uuid
+  payment         Payment  @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  provider        String
+  providerEventId String
+  type            String
+  verifiedStatus  PaymentStatus
+  createdAt       DateTime @default(now())
+
+  @@unique([provider, providerEventId])
+  @@index([paymentId])
+}
+
+/// Registre du FAUX prestataire (mode démo uniquement). Aucun argent réel.
+model SandboxOperation {
+  ref            String        @id
+  idempotencyKey String        @unique
+  kind           PaymentKind
+  amountXaf      Int
+  status         PaymentStatus @default(PROCESSING)
+  failureReason  String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+}
+
+model Delivery {
+  id             String         @id @default(uuid()) @db.Uuid
+  transactionId  String         @unique @db.Uuid
+  transaction    Transaction    @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  method         DeliveryMethod
+  carrier        String
+  trackingNumber String?
+  fromCity       String
+  toCity         String
+  note           String?
+  shippedAt      DateTime
+  receivedAt     DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+}
+
+model Dispute {
+  id            String          @id @default(uuid()) @db.Uuid
+  reference     String          @unique
+  transactionId String          @db.Uuid
+  transaction   Transaction     @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  openedById    String          @db.Uuid
+  openedBy      User            @relation(fields: [openedById], references: [id], onDelete: Restrict)
+  reason        DisputeReason
+  description   String
+  status        DisputeStatus   @default(OPEN)
+  outcome       DisputeOutcome?
+  decisionNote  String?
+  resolvedAt    DateTime?
+  closedAt      DateTime?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  messages DisputeMessage[]
+  evidence DisputeEvidence[]
+
+  @@index([transactionId])
+  @@index([status, createdAt])
+}
+
+model DisputeMessage {
+  id        String   @id @default(uuid()) @db.Uuid
+  disputeId String   @db.Uuid
+  dispute   Dispute  @relation(fields: [disputeId], references: [id], onDelete: Restrict)
+  authorId  String   @db.Uuid
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  fromAdmin Boolean  @default(false)
+  body      String
+  createdAt DateTime @default(now())
+
+  @@index([disputeId, createdAt])
+}
+
+model DisputeEvidence {
+  id           String     @id @default(uuid()) @db.Uuid
+  disputeId    String     @db.Uuid
+  dispute      Dispute    @relation(fields: [disputeId], references: [id], onDelete: Restrict)
+  fileId       String     @unique @db.Uuid
+  file         StoredFile @relation(fields: [fileId], references: [id], onDelete: Restrict)
+  uploadedById String     @db.Uuid
+  createdAt    DateTime   @default(now())
+
+  @@index([disputeId])
+}
+
+model Review {
+  id            String      @id @default(uuid()) @db.Uuid
+  transactionId String      @unique @db.Uuid
+  transaction   Transaction @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  authorId      String      @db.Uuid
+  author        User        @relation("ReviewAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  targetId      String      @db.Uuid
+  target        User        @relation("ReviewTarget", fields: [targetId], references: [id], onDelete: Restrict)
+  rating        Int
+  comment       String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([targetId, createdAt])
+}
+
+model Notification {
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String           @db.Uuid
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  title     String
+  message   String
+  link      String
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  @@index([userId, readAt])
+  @@index([userId, createdAt])
+}
+
+model TrustScore {
+  userId     String   @id @db.Uuid
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  score      Int
+  factors    Json
+  computedAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Report {
+  id            String       @id @default(uuid()) @db.Uuid
+  reporterId    String       @db.Uuid
+  reporter      User         @relation("Reporter", fields: [reporterId], references: [id], onDelete: Restrict)
+  reportedId    String?      @db.Uuid
+  reported      User?        @relation("Reported", fields: [reportedId], references: [id], onDelete: Restrict)
+  transactionId String?      @db.Uuid
+  transaction   Transaction? @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  reason        ReportReason
+  description   String
+  status        ReportStatus @default(OPEN)
+  resolution    String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([status, createdAt])
+}
+
+/// Journal d'audit en ajout seul
+model AuditLog {
+  id         String    @id @default(uuid()) @db.Uuid
+  actorId    String?   @db.Uuid
+  actorType  ActorType
+  action     String
+  targetType String?
+  targetId   String?
+  /// Empreinte salée de l'adresse IP, pas l'adresse elle-même
+  ipHash     String?
+  metadata   Json?
+  createdAt  DateTime  @default(now())
+
+  @@index([createdAt])
+  @@index([actorId, createdAt])
+  @@index([action, createdAt])
+}
+
+/// Décisions administratives en ajout seul
+model AdminAction {
+  id         String   @id @default(uuid()) @db.Uuid
+  adminId    String   @db.Uuid
+  admin      User     @relation(fields: [adminId], references: [id], onDelete: Restrict)
+  action     String
+  targetType String
+  targetId   String
+  reason     String
+  details    Json?
+  createdAt  DateTime @default(now())
+
+  @@index([targetType, targetId])
+  @@index([adminId, createdAt])
+}
+
+model AppSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model RateLimit {
+  key         String   @id
+  count       Int
+  windowStart DateTime
+  expiresAt   DateTime
+
+  @@index([expiresAt])
+}
+
+/// Boîte d'envoi : trace des messages. Le corps n'est conservé qu'en mode démo.
+model OutboxMessage {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String?  @db.Uuid
+  channel   String
+  recipient String
+  subject   String
+  body      String?
+  link      String?
+  provider  String
+  status    String
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}

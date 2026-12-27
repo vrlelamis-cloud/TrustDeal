@@ -1,0 +1,30 @@
+# Démo sur Render : New > Blueprint > choisir ce dépôt.
+# Les mots de passe de démo se lisent ensuite dans l'onglet Environment du service.
+databases:
+  - name: trustdeal-db
+    plan: free
+    region: frankfurt # la région Render la plus proche du Cameroun
+    databaseName: trustdeal
+
+services:
+  - type: web
+    name: trustdeal-demo
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm run start:demo
+    healthCheckPath: /api/v1/health
+    envVars:
+      - { key: DATABASE_URL, fromDatabase: { name: trustdeal-db, property: connectionString } }
+      - { key: DATABASE_POOL, value: "5" }
+      - { key: APP_SECRET, generateValue: true }
+      - { key: PAYMENT_WEBHOOK_SECRET, generateValue: true }
+      - { key: CRON_SECRET, generateValue: true }
+      - { key: SEED_DEMO_PASSWORD, generateValue: true }
+      - { key: SEED_ADMIN_PASSWORD, generateValue: true }
+      - { key: PAYMENT_PROVIDER, value: sandbox }
+      - { key: EMAIL_PROVIDER, value: sandbox }
+      - { key: SMS_PROVIDER, value: sandbox }
+      - { key: TRUST_PROXY, value: "true" }
+      - { key: CLIENT_IP_HEADER, value: cf-connecting-ip }

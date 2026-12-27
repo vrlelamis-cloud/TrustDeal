@@ -1,0 +1,24 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "trustdeal",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  // Redimensionne et réencode les photos (remplace sharp, qui ne tourne pas sur Workers)
+  "images": { "binding": "IMAGES" },
+  // Connexion rapide à PostgreSQL. Créer la configuration AVEC LE CACHE DÉSACTIVÉ : sinon un statut
+  // de paiement pourrait s'afficher avec du retard. Puis décommenter et coller l'identifiant.
+  // "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "" }],
+  "observability": { "enabled": true },
+  // Garde les variables saisies dans le tableau de bord (APP_URL) à chaque déploiement
+  "keep_vars": true,
+  // Réglages publics uniquement. Les secrets se saisissent dans Cloudflare, jamais ici.
+  "vars": {
+    "PAYMENT_PROVIDER": "sandbox",
+    "EMAIL_PROVIDER": "sandbox",
+    "SMS_PROVIDER": "sandbox",
+    "TRUST_PROXY": "true",
+    "CLIENT_IP_HEADER": "cf-connecting-ip"
+  }
+}

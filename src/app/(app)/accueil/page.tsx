@@ -1,0 +1,44 @@
+import Link from "next/link";
+import { LinkIcon, Plus, ScrollText } from "lucide-react";
+import { DealItem } from "@/components/deal";
+import { ButtonLink, Card, Empty, Notice } from "@/components/ui";
+import { i18n, requireUser } from "@/server/page";
+import { dashboard } from "@/server/services/transactions";
+
+export const metadata = { title: "Accueil" };
+export default async function Page() {
+  const user = await requireUser();
+  const { t, lang } = await i18n();
+  const d = await dashboard(user);
+  const stats = [
+    { n: d.all, label: t("Mes transactions", "My deals"), href: "/transactions" },
+    { n: d.open, label: t("En cours", "In progress"), href: "/transactions?filtre=open" },
+    { n: d.completed, label: t("Terminées", "Completed"), href: "/historique" },
+    { n: d.disputes, label: t("Litiges ouverts", "Open disputes"), href: "/litiges", alert: d.disputes > 0 },
+  ];
+  return (
+    <div className="grid gap-5">
+      <header><h1 className="text-3xl">{t("Bienvenue sur TrustDeal", "Welcome to TrustDeal")}</h1><p className="mt-1 text-soft">{t("Bonjour", "Hello")} {user.firstName}.</p></header>
+      {!user.emailVerifiedAt && <Notice tone="amber" title={t("Confirme ton email pour acheter et vendre", "Confirm your email to buy and sell")}><Link href="/profil" className="font-semibold underline">{t("Ouvrir mon profil", "Open my profile")}</Link></Notice>}
+      <div className="grid gap-3">
+        <ButtonLink href="/transactions/nouvelle" className="min-h-14 text-lg"><Plus className="size-6" aria-hidden />{t("Nouvelle transaction", "New deal")}</ButtonLink>
+        <div className="grid grid-cols-2 gap-3">
+          <ButtonLink href="/rejoindre" variant="secondary" className="px-3"><LinkIcon className="size-5 shrink-0" aria-hidden />{t("Rejoindre", "Join")}</ButtonLink>
+          <ButtonLink href="/historique" variant="secondary" className="px-3"><ScrollText className="size-5 shrink-0" aria-hidden />{t("Historique", "History")}</ButtonLink>
+        </div>
+      </div>
+      <ul className="grid grid-cols-2 overflow-hidden rounded-[1.25rem] border border-line bg-surface sm:grid-cols-4">
+        {stats.map((s, i) => (
+          <li key={s.href} className={`border-line ${i % 2 ? "border-l" : ""} ${i > 1 ? "border-t sm:border-t-0" : ""} ${i === 2 ? "sm:border-l" : ""}`}>
+            <Link href={s.href} className="flex h-full flex-col p-4"><span className={`amount text-3xl ${s.alert ? "text-alert-ink" : ""}`}>{s.n}</span><span className="text-soft">{s.label}</span></Link>
+          </li>
+        ))}
+      </ul>
+      <section>
+        <h2 className="mb-3 text-xl">{t("Transactions récentes", "Recent deals")}</h2>
+        {d.recent.length ? <Card><ul className="divide-y divide-line">{d.recent.map((x) => <DealItem key={x.id} d={x} lang={lang} t={t} />)}</ul></Card>
+          : <Empty title={t("Ta première transaction t'attend", "Your first deal awaits")}>{t("Tu vends quelque chose ? Crée une transaction et envoie le lien. Tu achètes ? Ouvre le lien du vendeur.", "Selling something? Create a deal and send the link. Buying? Open the seller's link.")}</Empty>}
+      </section>
+    </div>
+  );
+}
