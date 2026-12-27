@@ -116,16 +116,16 @@ export function ShareLink({ id, url, status, product, price, expires }: { id: st
   const text = `${t("Voici ma vente sur TrustDeal", "Here is my deal on TrustDeal")} : ${product}, ${price}. ${t("Regarde le produit et les conditions ici", "See the item and terms here")} : ${url}`;
   const renew = () => run(async (call) => { await call(`/transactions/${id}/invitation`, { body: {} }); router.refresh(); });
   if (status !== "ACTIVE")
-    return <Card className="grid gap-3"><h2 className="text-xl">TrustDeal Link</h2><Notice tone="amber">{status === "EXPIRED" ? t("Le lien a expiré.", "The link has expired.") : t("Le lien est désactivé.", "The link is disabled.")}</Notice><FormError error={error} /><Button busy={busy} onClick={renew}>{t("Créer un nouveau lien", "Create a new link")}</Button></Card>;
+    return <Card className="grid gap-3 ring-2 ring-primary"><h2 className="text-xl">{t("Envoie le lien à ton acheteur", "Send the link to your buyer")}</h2><Notice tone="amber">{status === "EXPIRED" ? t("Le lien a expiré.", "The link has expired.") : t("Le lien est désactivé.", "The link is disabled.")}</Notice><FormError error={error} /><Button busy={busy} onClick={renew}>{t("Créer un nouveau lien", "Create a new link")}</Button></Card>;
   return (
-    <Card className="grid gap-3">
-      <h2 className="text-xl">TrustDeal Link</h2>
-      <p className="text-soft">{t("Envoie ce lien à ton acheteur. Valable jusqu'au", "Send this link to your buyer. Valid until")} {expires}.</p>
-      <p className="rounded-2xl bg-sunken px-3.5 py-3 text-[0.95rem] break-all">{url}</p>
+    <Card className="grid gap-3 ring-2 ring-primary">
+      <h2 className="text-xl">{t("Envoie le lien à ton acheteur", "Send the link to your buyer")}</h2>
+      <p className="text-soft">{t("Il doit accepter les conditions avant de payer. Lien valable jusqu'au", "They must accept the terms before paying. Link valid until")} {expires}.</p>
       <a href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer" className={buttonClass("safe")}><MessageCircle className="size-5" aria-hidden />{t("Partager sur WhatsApp", "Share on WhatsApp")}</a>
       <Button variant="secondary" onClick={async () => { try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2500); } catch { window.prompt(t("Copie ce lien", "Copy this link"), url); } }}>
         {copied ? <CheckIcon className="pop size-5" /> : <Copy className="size-5" />}{copied ? t("Lien copié", "Link copied") : t("Copier le lien", "Copy link")}
       </Button>
+      <p className="rounded-2xl bg-sunken px-3.5 py-3 text-[0.95rem] break-all text-soft">{url}</p>
       <FormError error={error} />
       <details><summary className="flex min-h-11 items-center font-semibold text-primary-strong">{t("Plus d'options", "More options")}</summary><div className="mt-2 grid grid-cols-2 gap-3">
         <Button variant="ghost" busy={busy} onClick={renew}>{t("Changer le lien", "Replace link")}</Button>

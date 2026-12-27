@@ -20,7 +20,7 @@ export function AuthFrame({ title, sub, scene, children }: { title: string; sub?
   ];
   return (
     <div className="flex min-h-[calc(100dvh-2.25rem)] flex-col bg-scene lg:grid lg:grid-cols-2">
-      <section className="scene px-5 pt-3 pb-12 lg:flex lg:flex-col lg:px-12 lg:pt-8 lg:pb-12">
+      <section aria-label="TrustDeal" className="scene px-5 pt-3 pb-12 lg:flex lg:flex-col lg:px-12 lg:pt-8 lg:pb-12">
         <Rosette turn={turn} className="top-1/2 left-1/2 -mt-64 -ml-64 size-128 lg:-mt-84 lg:-ml-76 lg:size-152" />
         <header className="flex items-center justify-between"><Logo /><div className="flex items-center gap-2"><LangSwitch /><ThemeToggle /></div></header>
         <div className="grid justify-items-center lg:flex-1 lg:content-center">

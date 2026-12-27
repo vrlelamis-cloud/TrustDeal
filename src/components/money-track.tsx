@@ -10,9 +10,11 @@ const PLACE: Record<TransactionStatus, Place> = {
   SHIPPED: "held", RECEIVED: "held", DISPUTED: "blocked", PAYOUT_CONFIRMED: "seller", CANCELLED: "buyer", REFUNDED: "buyer",
 };
 const X: Record<Place, number> = { buyer: 0, moving: 25, held: 50, blocked: 50, seller: 100 };
-const COIN: Record<Place, string> = { buyer: "bg-primary", moving: "bg-primary", held: "bg-confirm", seller: "bg-confirm", blocked: "bg-alert" };
+/** La pièce est toujours en or, comme dans le logo. Seul son bord change : rouge quand un litige la bloque. */
+const RIM = (place: Place) => (place === "blocked" ? "border-alert" : "border-white");
 
-export function MoneyTrack({ status, t, amount }: { status: TransactionStatus; t: T; amount: string }) {
+/** `next` : la suite, pour quelqu'un qui découvre TrustDeal par un lien d'invitation. */
+export function MoneyTrack({ status, t, amount, next }: { status: TransactionStatus; t: T; amount: string; next?: string }) {
   const place = PLACE[status], x = X[place];
   const text: Record<Place, string> = {
     buyer: status === "REFUNDED" ? t("L'argent a été rendu à l'acheteur.", "The money was returned to the buyer.") : t("L'argent est chez l'acheteur. Rien n'a été payé.", "The money is with the buyer. Nothing has been paid."),
@@ -34,8 +36,8 @@ export function MoneyTrack({ status, t, amount }: { status: TransactionStatus; t
         <div className="absolute inset-0 transition-transform duration-700 ease-settle" style={{ transform: `translateX(${x}%)` }}>
           <div className="from-start absolute inset-0" style={{ "--x": x } as React.CSSProperties}>
             <span className="absolute top-1/2 left-0 grid size-12 -translate-1/2 place-items-center">
-              {(place === "held" || place === "seller") && <span className="ripple absolute inset-0 rounded-full border-2 border-[var(--gold)] [animation-delay:1s]" />}
-              <span className={`grid size-12 place-items-center rounded-full border-[3px] border-white text-lg font-bold shadow-lg transition-colors duration-500 ${COIN[place]} ${place === "moving" || status === "RECEIVED" ? "beat" : ""}`}>F</span>
+              {(place === "held" || place === "seller") && <span className="ripple absolute inset-0 rounded-full border-2 border-[var(--coin)] [animation-delay:1s]" />}
+              <span className={`grid size-12 place-items-center rounded-full border-[3px] bg-[var(--coin)] text-lg font-bold text-navy shadow-lg transition-colors duration-500 ${RIM(place)} ${place === "moving" || status === "RECEIVED" ? "beat" : ""}`}>F</span>
             </span>
           </div>
         </div>
@@ -44,6 +46,7 @@ export function MoneyTrack({ status, t, amount }: { status: TransactionStatus; t
         {stops.map(([, label], i) => <span key={label} className={["", "text-center", "text-right"][i]}>{label}</span>)}
       </div>
       <p key={place} className="enter mt-3 border-t border-white/20 pt-3">{text[place]}</p>
+      {next && <p className="mt-1.5 text-mist">{next}</p>}
     </div>
   );
 }
@@ -56,7 +59,7 @@ export function MiniTrack({ status }: { status: TransactionStatus }) {
       <span className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 rounded bg-line" />
       <span className={`absolute inset-x-0 top-1/2 -mt-px h-0.5 origin-left ${place === "blocked" ? "bg-alert" : x > 25 ? "bg-safe" : "bg-primary"}`} style={{ transform: `scaleX(${x / 100})` }} />
       {[0, 50, 100].map((p) => <span key={p} className={`absolute top-1/2 size-2 -translate-1/2 rounded-full ${p <= x ? (place === "blocked" ? "bg-alert" : x > 25 ? "bg-safe" : "bg-primary") : "bg-line"}`} style={{ left: `${p}%` }} />)}
-      <span className={`absolute top-1/2 size-3.5 -translate-1/2 rounded-full border-2 border-surface ${COIN[place]}`} style={{ left: `${x}%` }} />
+      <span className={`absolute top-1/2 size-4 -translate-1/2 rounded-full border-[3px] bg-[var(--coin)] ${place === "blocked" ? "border-alert" : x > 25 ? "border-confirm" : "border-primary"}`} style={{ left: `${x}%` }} />
     </span>
   );
 }

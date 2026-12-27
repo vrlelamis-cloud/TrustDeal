@@ -29,7 +29,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <div className="grid min-w-0 gap-4">
       {(await searchParams).nouveau && d.status === "AWAITING_BUYER" && <Notice tone="green" title={t("Transaction créée", "Deal created")} />}
       <MoneyTrack status={d.status} t={t} amount={formatXaf(d.totalPaidXaf, lang)} />
-      <NextStep d={d} t={t} />
+      {/* Avant l'arrivée de l'acheteur, l'étape à faire et le lien ne font qu'une carte */}
+      {!(d.invitation && d.status === "AWAITING_BUYER") && <NextStep d={d} t={t} />}
       {d.invitation && d.status === "AWAITING_BUYER" && <ShareLink id={d.id} url={d.invitation.url} status={d.invitation.status} product={d.product.name} price={formatXaf(d.priceXaf, lang)} expires={formatDateTime(d.invitation.expiresAt, lang)} />}
       {d.status === "PAYOUT_CONFIRMED" && d.role === "BUYER" && !d.review && <ReviewForm id={d.id} seller={d.seller} />}
       {d.review && <Notice tone="green" title={`${t("Avis de l'acheteur :", "Buyer review:")} ${d.review.rating}/5`}>{d.review.comment}</Notice>}
@@ -45,7 +46,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <Card>
         <h2 className="text-xl">{t("Personnes", "People")}</h2>
         <Rows items={[[t("Vendeur", "Seller"), d.role === "SELLER" ? you : d.seller], [t("Acheteur", "Buyer"), d.role === "BUYER" ? you : (d.buyer ?? t("pas encore", "none yet"))]]} />
-        {d.otherScore !== null && <div className="mt-2"><ScoreBadge score={d.otherScore} t={t} /></div>}
+        {d.otherScore !== null && <div className="mt-2"><ScoreBadge score={d.otherScore} /></div>}
       </Card>
       <Card>
         <h2 className="text-xl">{t("Produit et livraison", "Item and delivery")}</h2>

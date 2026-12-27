@@ -7,10 +7,10 @@ import type { TransactionListItem } from "@/server/services/transactions";
 import { MiniTrack } from "./money-track";
 import { Rows, StatusPill } from "./ui";
 
-export function Photo({ id, token, alt = "", className = "" }: { id: string | null; token?: string; alt?: string; className?: string }) {
+export function Photo({ id, token, alt = "", className = "", first }: { id: string | null; token?: string; alt?: string; className?: string; first?: boolean }) {
   if (!id) return <span className={`grid place-items-center bg-sunken text-soft ${className}`}><Package className="size-7" aria-hidden /></span>;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={`/api/v1/files/${id}${token ? `?t=${token}` : ""}`} alt={alt} loading="lazy" decoding="async" className={`bg-sunken object-cover ${className}`} />;
+  return <img src={`/api/v1/files/${id}${token ? `?t=${token}` : ""}`} alt={alt} loading={first ? "eager" : "lazy"} fetchPriority={first ? "high" : undefined} decoding="async" className={`bg-sunken object-cover ${className}`} />;
 }
 
 export function DealItem({ d, lang, t }: { d: TransactionListItem; lang: Lang; t: T }) {
@@ -24,14 +24,14 @@ export function DealItem({ d, lang, t }: { d: TransactionListItem; lang: Lang; t
         </div>
       </div>
       <p className="mt-2.5 text-[0.95rem] text-soft">
-        {t("Vendeur", "Seller")} <b className="text-ink">{d.role === "SELLER" ? t("toi", "you") : d.seller}</b>, {t("acheteur", "buyer")}{" "}
-        <b className="text-ink">{d.role === "BUYER" ? t("toi", "you") : (d.buyer ?? t("pas encore", "none yet"))}</b>
+        {d.role === "BUYER" ? t("Tu achètes à", "You are buying from") : d.buyer ? t("Tu vends à", "You are selling to") : t("Tu vends, aucun acheteur pour l'instant", "You are selling, no buyer yet")}{" "}
+        <b className="text-ink">{d.role === "BUYER" ? d.seller : d.buyer}</b>
         <span className="block">{t("Créée le", "Created")} {formatDate(d.createdAt, lang)}</span>
       </p>
       <div className="mt-3"><MiniTrack status={d.status} /></div>
       <div className="mt-2 flex items-center justify-between gap-3">
         <StatusPill status={d.status} lang={lang} />
-        <Link href={`/transactions/${d.id}`} className="inline-flex min-h-11 items-center rounded-lg px-2 font-semibold text-primary-strong underline decoration-2 underline-offset-4 after:absolute after:inset-0 after:rounded-2xl" aria-label={`${t("Voir les détails", "View details")} : ${d.product}`}>{t("Voir les détails", "View details")}</Link>
+        <Link href={`/transactions/${d.id}`} className="-mr-2 inline-flex min-h-11 shrink-0 items-center rounded-lg px-2 font-semibold text-primary-strong underline decoration-2 underline-offset-4 after:absolute after:inset-0 after:rounded-2xl" aria-label={`${t("Détails", "Details")} : ${d.product}`}>{t("Détails", "Details")}</Link>
       </div>
     </li>
   );
@@ -52,6 +52,7 @@ export function Breakdown({ a, lang, t, view }: { a: Amounts; lang: Lang; t: T; 
     rows.push([<span key="n"><b className="text-ink">{t("Le vendeur reçoit", "The seller receives")}</b>{seller > 0 && <span className="block text-[0.95rem]">{t("après", "after")} {formatXaf(seller, lang)} {t("de commission", "fee")}</span>}</span>, <span key="nv" className="amount text-xl text-safe-ink">{formatXaf(a.sellerNetXaf, lang)}</span>]);
   return <Rows items={rows} />;
 }
-export const ScoreBadge = ({ score, t }: { score: number; t: T }) => (
-  <Link href="/trustscore" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-safe-soft px-2.5 text-[0.95rem] font-semibold text-safe-ink">{t("TrustScore", "TrustScore")} {score}/100</Link>
+/** Score de l'autre personne. Couleur neutre : le vert ferait passer un score faible pour une garantie. Pas de lien : /trustscore montre son propre score. */
+export const ScoreBadge = ({ score }: { score: number }) => (
+  <span className="amount inline-flex items-center rounded-lg bg-sunken px-2.5 py-1 text-[0.95rem]">TrustScore {score}/100</span>
 );
