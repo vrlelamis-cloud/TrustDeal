@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { LinkIcon, Plus, ScrollText } from "lucide-react";
 import { DealItem } from "@/components/deal";
+import { Count, Rolling, Rosette } from "@/components/trust-shield";
 import { ButtonLink, Card, Empty, Notice } from "@/components/ui";
+import { formatXaf } from "@/lib/format";
 import { i18n, requireUser } from "@/server/page";
 import { dashboard } from "@/server/services/transactions";
 
@@ -18,19 +20,24 @@ export default async function Page() {
   ];
   return (
     <div className="grid gap-5">
-      <header><h1 className="text-3xl">{t("Bienvenue sur TrustDeal", "Welcome to TrustDeal")}</h1><p className="mt-1 text-soft">{t("Bonjour", "Hello")} {user.firstName}.</p></header>
       {!user.emailVerifiedAt && <Notice tone="amber" title={t("Confirme ton email pour acheter et vendre", "Confirm your email to buy and sell")}><Link href="/profil" className="font-semibold underline">{t("Ouvrir mon profil", "Open my profile")}</Link></Notice>}
-      <div className="grid gap-3">
-        <ButtonLink href="/transactions/nouvelle" className="min-h-14 text-lg"><Plus className="size-6" aria-hidden />{t("Nouvelle transaction", "New deal")}</ButtonLink>
+      <section className="hero -order-1 rounded-[1.75rem] p-5 shadow-lift sm:p-7">
+        <Rosette className="-top-32 -right-28 size-96" />
+        <h1 className="text-xl font-semibold text-[#d5e2f8]">{t("Bonjour", "Hello")} {user.firstName}</h1>
+        <p className="mt-6 text-[#c9d8f3]">{t("Gardé par le partenaire en ce moment", "Held by the partner right now")}</p>
+        <p className="amount text-[2.6rem] leading-tight sm:text-5xl"><Rolling text={formatXaf(d.heldXaf, lang)} /></p>
+        <ButtonLink href="/transactions/nouvelle" variant="light" className="mt-6 min-h-14 w-full text-lg"><Plus className="size-6" aria-hidden />{t("Nouvelle transaction", "New deal")}</ButtonLink>
+      </section>
+      <div>
         <div className="grid grid-cols-2 gap-3">
           <ButtonLink href="/rejoindre" variant="secondary" className="px-3"><LinkIcon className="size-5 shrink-0" aria-hidden />{t("Rejoindre", "Join")}</ButtonLink>
           <ButtonLink href="/historique" variant="secondary" className="px-3"><ScrollText className="size-5 shrink-0" aria-hidden />{t("Historique", "History")}</ButtonLink>
         </div>
       </div>
-      <ul className="grid grid-cols-2 overflow-hidden rounded-[1.25rem] border border-line bg-surface sm:grid-cols-4">
+      <ul className="panel grid grid-cols-2 overflow-hidden sm:grid-cols-4">
         {stats.map((s, i) => (
           <li key={s.href} className={`border-line ${i % 2 ? "border-l" : ""} ${i > 1 ? "border-t sm:border-t-0" : ""} ${i === 2 ? "sm:border-l" : ""}`}>
-            <Link href={s.href} className="flex h-full flex-col p-4"><span className={`amount text-3xl ${s.alert ? "text-alert-ink" : ""}`}>{s.n}</span><span className="text-soft">{s.label}</span></Link>
+            <Link href={s.href} className="flex h-full flex-col p-4 transition-colors hover:bg-sunken active:bg-sunken"><span className={`amount text-3xl ${s.alert ? "text-alert-ink" : ""}`}><Count n={s.n} /></span><span className="text-soft">{s.label}</span></Link>
           </li>
         ))}
       </ul>

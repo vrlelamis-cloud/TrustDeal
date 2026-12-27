@@ -42,8 +42,8 @@ export default async function Page({ params }: P) {
       ) : (
         <main className="grid gap-4">
           {d.photoIds.length > 0 && (
-            <div className="flex snap-x gap-2 overflow-x-auto rounded-[1.25rem]">
-              {d.photoIds.map((id, i) => <Photo key={id} id={id} token={token} alt={`${d.product}, photo ${i + 1}`} className={`aspect-[4/3] shrink-0 snap-center rounded-[1.25rem] ${d.photoIds.length > 1 ? "w-[88%]" : "w-full"}`} />)}
+            <div className="flex snap-x gap-2 overflow-x-auto rounded-[1.5rem]">
+              {d.photoIds.map((id, i) => <Photo key={id} id={id} token={token} alt={`${d.product}, photo ${i + 1}`} className={`aspect-[4/3] shrink-0 snap-center rounded-[1.5rem] ${d.photoIds.length > 1 ? "w-[88%]" : "w-full"}`} />)}
             </div>
           )}
           <div>

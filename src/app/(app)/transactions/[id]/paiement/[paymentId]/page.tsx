@@ -1,6 +1,6 @@
-import { Check, Loader2, X } from "lucide-react";
 import { notFound } from "next/navigation";
 import { PaymentWatcher } from "@/components/deal-actions";
+import { TrustShield } from "@/components/trust-shield";
 import { ButtonLink, Card, Rows } from "@/components/ui";
 import { isDemoMode } from "@/lib/env";
 import { formatDateTime, formatXaf } from "@/lib/format";
@@ -23,8 +23,8 @@ export default async function Page({ params }: { params: Promise<{ id: string; p
   return (
     <div className="grid gap-5">
       <div className="pt-4 text-center" role="status">
-        <span className={`seal mx-auto grid size-20 place-items-center rounded-full text-white ${pending ? "bg-primary" : ok ? "bg-[#15803d]" : "bg-alert"}`}>{pending ? <Loader2 className="size-10 animate-spin" /> : ok ? <Check className="size-11" strokeWidth={3} /> : <X className="size-11" strokeWidth={3} />}</span>
-        <h1 className="mt-4 text-3xl">{pending ? t("Vérification du paiement", "Checking the payment") : ok ? t("Paiement confirmé", "Payment confirmed") : t("Paiement non abouti", "Payment did not go through")}</h1>
+        <TrustShield size={168} right={!pending} state={pending ? "busy" : ok ? "ok" : "error"} className="mx-auto" />
+        <h1 className="mt-1 text-3xl">{pending ? t("Vérification du paiement", "Checking the payment") : ok ? t("Paiement confirmé", "Payment confirmed") : t("Paiement non abouti", "Payment did not go through")}</h1>
         <p className="mx-auto mt-2 max-w-sm text-soft">{pending ? t("Nous attendons la réponse du partenaire de paiement. Tu peux fermer cette page.", "We are waiting for the payment partner. You can close this page.") : ok ? t("L'argent est gardé par le partenaire. Le vendeur peut expédier.", "The partner is holding the money. The seller can ship.") : t("Rien n'a été débité pour cet essai.", "Nothing was charged for this attempt.")}</p>
       </div>
       {pending && d.role === "BUYER" && <PaymentWatcher paymentId={p.id} simulate={p.isSandbox && isDemoMode()} />}

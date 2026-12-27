@@ -14,7 +14,7 @@ export default async function Page() {
     <>
       <PageTitle back="/accueil" backLabel={t("Accueil", "Home")} title={t("Centre des litiges", "Dispute centre")}>{t("Un litige s'ouvre depuis la page de la transaction concernée.", "Open a dispute from the page of the deal concerned.")}</PageTitle>
       {rows.length ? <ul className="grid gap-3">{rows.map((d) => (
-        <li key={d.id}><Link href={`/litiges/${d.id}`} className="block rounded-[1.25rem] border border-line bg-surface p-4"><p className="font-bold">{d.product}</p><p className="mb-2 text-soft">{pick(REASON[d.reason], lang)}, {formatDate(d.createdAt, lang)}</p><Pill tone={d.status === "RESOLVED" || d.status === "CLOSED" ? "grey" : "red"}>{pick(DISPUTE_STATUS[d.status], lang)}</Pill></Link></li>))}</ul>
+        <li key={d.id}><Link href={`/litiges/${d.id}`} className="block panel p-4"><p className="font-bold">{d.product}</p><p className="mb-2 text-soft">{pick(REASON[d.reason], lang)}, {formatDate(d.createdAt, lang)}</p><Pill tone={d.status === "RESOLVED" || d.status === "CLOSED" ? "grey" : "red"}>{pick(DISPUTE_STATUS[d.status], lang)}</Pill></Link></li>))}</ul>
         : <Empty title={t("Aucun litige", "No disputes")}>{t("Tout se passe bien de ce côté.", "All good on this side.")}</Empty>}
     </>
   );

@@ -12,5 +12,5 @@ export function AdminNav({ permissions }: { permissions: AdminPermission[] }) {
     ["/admin/identites", t("Identités", "Identities"), "IDENTITY_REVIEW"], ["/admin/parametres", t("Paramètres", "Settings"), "SETTINGS_MANAGE"], ["/admin/journaux", t("Journaux d'audit", "Audit logs"), "AUDIT_READ"],
   ];
   const on = (h: string) => (h === "/admin" ? path === h : path.startsWith(h));
-  return <nav aria-label={t("Administration", "Administration")} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2 md:flex-wrap">{items.filter(([, , p]) => permissions.includes(p)).map(([h, l]) => <Link key={h} href={h} aria-current={on(h) ? "page" : undefined} className={`inline-flex min-h-11 shrink-0 items-center rounded-xl px-4 font-semibold ${on(h) ? "bg-ink text-page" : "border border-line bg-surface"}`}>{l}</Link>)}</nav>;
+  return <nav aria-label={t("Administration", "Administration")} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2 md:flex-wrap">{items.filter(([, , p]) => permissions.includes(p)).map(([h, l]) => <Link key={h} href={h} aria-current={on(h) ? "page" : undefined} className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-4 font-semibold transition-colors ${on(h) ? "bg-ink text-page" : "bg-surface shadow-lift"}`}>{l}</Link>)}</nav>;
 }

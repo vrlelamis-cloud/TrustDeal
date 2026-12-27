@@ -44,12 +44,13 @@ export const registerSchema = z.object({
   firstName: text(2, 50), lastName: text(2, 50), email: emailSchema, password: passwordSchema,
   city: text(2, 60).optional(), acceptTerms: accept,
 });
-export const loginSchema = z.object({ email: emailSchema, password: z.string().min(1, m("Mot de passe obligatoire", "Password is required")).max(128) });
+export const loginSchema = z.object({ email: emailSchema, password: z.string().min(1, m("Mot de passe obligatoire", "Password is required")).max(128), remember: z.boolean().default(true) });
 export const forgotSchema = z.object({ email: emailSchema });
 export const resetSchema = z.object({ token: z.string().min(20).max(100), password: passwordSchema });
 export const tokenSchema = z.object({ token: z.string().min(20).max(100) });
 export const phoneRequestSchema = z.object({ phone: phoneSchema });
 export const otpSchema = z.object({ phone: phoneSchema, code: z.string().trim().regex(/^\d{6}$/, m("Le code a 6 chiffres", "The code has 6 digits")) });
+export const otpLoginSchema = otpSchema.extend({ remember: z.boolean().default(true) });
 export const profileSchema = z.object({
   firstName: text(2, 50), lastName: text(2, 50), city: text(0, 60), bio: text(0, 300),
 }).partial();

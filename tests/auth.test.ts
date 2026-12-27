@@ -72,6 +72,17 @@ describe("connexion", () => {
     expect(tries.filter((t) => t.status === 401)).toHaveLength(6);
     expect((await call(login.POST, { body: { email: u.email, password: PASSWORD } })).status).toBe(429);
   });
+  it("« Rester connecté » : 14 jours par défaut, 12 heures et cookie temporaire si décoché", async () => {
+    const u = await makeUser();
+    const hours = async () => ((await db.session.findFirstOrThrow({ where: { userId: u.id }, orderBy: { createdAt: "desc" } })).expiresAt.getTime() - Date.now()) / 36e5;
+    const long = await call(login.POST, { body: { email: u.email, password: PASSWORD } });
+    expect(long.headers.get("set-cookie")).toContain("Max-Age=1209600");
+    expect(Math.round(await hours())).toBe(336);
+    const short = await call(login.POST, { body: { email: u.email, password: PASSWORD, remember: false } });
+    expect(short.headers.get("set-cookie")).not.toContain("Max-Age");
+    expect(short.headers.get("set-cookie")).toContain("HttpOnly");
+    expect(Math.round(await hours())).toBe(12);
+  });
   it("déconnexion : la session est détruite côté serveur", async () => {
     const u = await makeUser();
     expect((await call(me.GET, { as: u })).status).toBe(200);

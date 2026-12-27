@@ -1,3 +1,4 @@
+import { ScoreRing } from "@/components/score-ring";
 import { ButtonLink, Card, PageTitle } from "@/components/ui";
 import { i18n, requireUser } from "@/server/page";
 import { getTrustScore } from "@/server/services/trustscore";
@@ -17,8 +18,8 @@ export default async function Page() {
   return (
     <div className="grid gap-4">
       <PageTitle back="/profil" backLabel={t("Profil", "Profile")} title={t("Ton TrustScore", "Your TrustScore")}>{t("Un repère, pas une garantie. Vérifie toujours le produit avant de confirmer la réception.", "A guide, not a guarantee. Always check the item before confirming delivery.")}</PageTitle>
-      <Card><p className="amount text-5xl text-safe-ink">{score}<span className="text-2xl text-soft">/100</span></p>
-        <ul className="mt-4 grid gap-4">{rows.map(([label, x, detail]) => <li key={label}><p className="flex justify-between gap-3 font-semibold"><span>{label}</span><span>{x.points}/{x.max}</span></p><div className="my-1.5 h-2 rounded bg-sunken" aria-hidden><div className="h-2 rounded bg-safe" style={{ width: `${(x.points / x.max) * 100}%` }} /></div><p className="text-[0.95rem] text-soft">{detail}</p></li>)}</ul></Card>
+      <Card><div className="grid justify-items-center py-2"><ScoreRing score={score} size={190} /></div>
+        <ul className="mt-4 grid gap-4">{rows.map(([label, x, detail]) => <li key={label}><p className="flex justify-between gap-3 font-semibold"><span>{label}</span><span>{x.points}/{x.max}</span></p><div className="my-1.5 h-2 rounded-full bg-sunken" aria-hidden><div style={{ width: `${(x.points / x.max) * 100}%` }}><div className="grow-x h-2 rounded-full bg-safe" /></div></div><p className="text-[0.95rem] text-soft">{detail}</p></li>)}</ul></Card>
       <Card><h2 className="text-xl">{t("Et les litiges ?", "What about disputes?")}</h2><p className="mt-1 text-soft">{t("Ils ne comptent pas dans le score. Tu ne perds aucun point en ouvrant un litige.", "They do not count in the score. You lose no points by opening a dispute.")}</p></Card>
       <ButtonLink variant="ghost" href="/signaler?motif=score">{t("Contester une information", "Correct a mistake")}</ButtonLink>
     </div>

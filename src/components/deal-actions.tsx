@@ -52,7 +52,7 @@ export function CreateDeal({ commissionBps, defaultFeePayer, city }: { commissio
         <Field label={t("Frais de livraison (facultatif)", "Delivery fee (optional)")} inputMode="numeric" suffix="FCFA" value={spaced(v.delivery)} error={fields.deliveryFeeXaf} onChange={(e) => up({ delivery: digits(e.target.value) })} />
         <Choices<FeePayer> legend={t("Qui paie la commission ?", "Who pays the fee?")} value={v.feePayer} onChange={(feePayer) => up({ feePayer })} error={fields.feePayer}
           options={[{ value: "BUYER", label: t("L'acheteur", "The buyer") }, { value: "SELLER", label: t("Moi, le vendeur", "Me, the seller") }, { value: "SPLIT", label: t("Moitié-moitié", "Half each") }]} />
-        {quote && <div className="rounded-xl bg-sunken px-4 py-1"><Breakdown a={{ ...quote, feePayer: v.feePayer }} lang={lang} t={t} view="ALL" /></div>}
+        {quote && <div className="rounded-2xl bg-sunken px-4 py-1"><Breakdown a={{ ...quote, feePayer: v.feePayer }} lang={lang} t={t} view="ALL" /></div>}
       </Card>
       <Card className="grid gap-4">
         <h2 className="text-xl">{t("La livraison", "Delivery")}</h2>
@@ -83,10 +83,10 @@ export function ShareLink({ id, url, status, product, price, expires }: { id: st
     <Card className="grid gap-3">
       <h2 className="text-xl">TrustDeal Link</h2>
       <p className="text-soft">{t("Envoie ce lien à ton acheteur. Valable jusqu'au", "Send this link to your buyer. Valid until")} {expires}.</p>
-      <p className="rounded-xl bg-sunken px-3.5 py-3 text-[0.95rem] break-all">{url}</p>
+      <p className="rounded-2xl bg-sunken px-3.5 py-3 text-[0.95rem] break-all">{url}</p>
       <a href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer" className={buttonClass("safe")}><MessageCircle className="size-5" aria-hidden />{t("Partager sur WhatsApp", "Share on WhatsApp")}</a>
       <Button variant="secondary" onClick={async () => { try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2500); } catch { window.prompt(t("Copie ce lien", "Copy this link"), url); } }}>
-        {copied ? <CheckIcon className="size-5" /> : <Copy className="size-5" />}{copied ? t("Lien copié", "Link copied") : t("Copier le lien", "Copy link")}
+        {copied ? <CheckIcon className="pop size-5" /> : <Copy className="size-5" />}{copied ? t("Lien copié", "Link copied") : t("Copier le lien", "Copy link")}
       </Button>
       <FormError error={error} />
       <div className="grid grid-cols-2 gap-3">
@@ -253,7 +253,7 @@ export function ReviewForm({ id, seller }: { id: string; seller: string }) {
         <h2 className="text-xl">{t("Comment ça s'est passé avec", "How did it go with")} {seller} ?</h2>
         <div role="radiogroup" aria-label={t("Note sur 5", "Rating out of 5")} className="flex gap-1">
           {[1, 2, 3, 4, 5].map((n) => (
-            <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n}/5`} onClick={() => setRating(n)} className="grid size-12 place-items-center rounded-xl text-primary"><Star className="size-8" fill={n <= rating ? "currentColor" : "none"} /></button>
+            <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n}/5`} onClick={() => setRating(n)} className="grid size-12 place-items-center rounded-xl text-primary"><Star key={`${n <= rating}`} className={`size-8 ${n <= rating ? "pop" : ""}`} style={{ animationDelay: `${n * 45}ms` }} fill={n <= rating ? "currentColor" : "none"} /></button>
           ))}
         </div>
         {fields.rating && <p role="alert" className="font-semibold text-alert-ink">{fields.rating}</p>}

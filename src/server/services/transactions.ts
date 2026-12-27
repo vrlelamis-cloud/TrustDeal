@@ -90,14 +90,15 @@ export type TransactionListItem = Awaited<ReturnType<typeof listTransactions>>["
 
 export async function dashboard(user: SessionUser) {
   const where = mine(user.id);
-  const [all, open, completed, disputes, recent] = await Promise.all([
+  const [all, open, completed, disputes, recent, held] = await Promise.all([
     db.transaction.count({ where }),
     db.transaction.count({ where: { ...where, status: { in: [...IN_PROGRESS] } } }),
     db.transaction.count({ where: { ...where, status: "PAYOUT_CONFIRMED" } }),
     db.dispute.count({ where: { transaction: where, status: { in: ["OPEN", "UNDER_REVIEW", "INFO_REQUIRED"] } } }),
     listTransactions(user, "all", 1, 5),
+    db.transaction.aggregate({ where: { ...where, status: { in: ["PAYMENT_CONFIRMED", "SHIPMENT_AUTHORIZED", "SHIPPED", "RECEIVED", "DISPUTED"] } }, _sum: { totalPaidXaf: true } }),
   ]);
-  return { all, open, completed, disputes, recent: recent.items };
+  return { all, open, completed, disputes, recent: recent.items, heldXaf: held._sum.totalPaidXaf ?? 0 };
 }
 
 export async function getTransaction(user: SessionUser, id: string) {

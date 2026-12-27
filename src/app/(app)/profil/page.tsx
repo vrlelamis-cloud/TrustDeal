@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { IdentityForm, LogoutButton, PhoneForm, ProfileForm, ResendEmail } from "@/components/account-forms";
+import { ScoreRing } from "@/components/score-ring";
 import { ButtonLink, Card, Notice, PageTitle, Pill } from "@/components/ui";
 import { db } from "@/lib/db";
 import { env, isDemoMode } from "@/lib/env";
@@ -18,8 +19,8 @@ export default async function Page() {
   return (
     <div className="grid gap-4">
       <PageTitle title={`${user.firstName} ${user.lastName}`}>{user.email}</PageTitle>
-      <Card><div className="flex items-center justify-between gap-3"><div><h2 className="text-xl">TrustScore</h2><p className="amount text-3xl text-safe-ink">{trust.score}<span className="text-lg text-soft">/100</span></p></div><ButtonLink href="/trustscore" variant="secondary">{t("Comprendre", "Understand")}</ButtonLink></div></Card>
-      <Card><ul className="-my-2 divide-y divide-line">{links.map(([h, l]) => <li key={h}><Link href={h} className="flex min-h-12 items-center justify-between font-semibold">{l}<ChevronRight className="size-5 text-soft" aria-hidden /></Link></li>)}</ul></Card>
+      <Card><div className="flex items-center gap-5"><ScoreRing score={trust.score} size={104} /><div className="grid gap-2"><h2 className="text-xl">TrustScore</h2><ButtonLink href="/trustscore" variant="secondary">{t("Comprendre", "Understand")}</ButtonLink></div></div></Card>
+      <Card><ul className="-my-2 divide-y divide-line">{links.map(([h, l]) => <li key={h}><Link href={h} className="group flex min-h-13 items-center justify-between font-semibold">{l}<ChevronRight className="size-5 text-soft transition-transform duration-200 group-hover:translate-x-1" aria-hidden /></Link></li>)}</ul></Card>
       <Card className="grid gap-5">
         <h2 className="text-xl">{t("Vérifications", "Verifications")}</h2>
         <section className="grid gap-2"><h3 className="flex items-center justify-between text-lg">Email {user.emailVerifiedAt ? <Pill tone="green">{t("Confirmé", "Confirmed")}</Pill> : <Pill tone="amber">{t("À confirmer", "To confirm")}</Pill>}</h3>

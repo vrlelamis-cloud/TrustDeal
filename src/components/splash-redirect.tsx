@@ -6,7 +6,7 @@ export function SplashRedirect({ to }: { to: string }) {
   useEffect(() => {
     let dest = to;
     try { if (to === "/bienvenue" && localStorage.getItem("td_onboarded")) dest = "/connexion"; } catch { /* stockage bloqué */ }
-    const id = setTimeout(() => router.replace(dest), 1100);
+    const id = setTimeout(() => router.replace(dest), 1500);
     return () => clearTimeout(id);
   }, [to, router]);
   return null;

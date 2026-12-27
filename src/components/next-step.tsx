@@ -25,5 +25,5 @@ export function NextStep({ d, t }: { d: TransactionDetail; t: T }) {
     REFUNDED: [t("Acheteur remboursé", "Buyer refunded"), t("La transaction est close.", "The deal is closed.")],
   };
   const [title, text, action] = map[d.status];
-  return <Card className="border-2 border-primary"><h2 className="text-xl">{title}</h2>{text && <p className="mt-1 text-soft">{text}</p>}{action && <div className="mt-4 grid">{action}</div>}</Card>;
+  return <Card className="ring-2 ring-primary"><h2 className="text-xl">{title}</h2>{text && <p className="mt-1 text-soft">{text}</p>}{action && <div className="mt-4 grid">{action}</div>}</Card>;
 }

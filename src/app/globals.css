@@ -23,6 +23,11 @@
   --wait-ink: #8a4b04;
   --wait-soft: #fdf0d8;
   --hero: #102a56;
+  --field: #93a6c6;
+  --lift: 0 1px 2px rgb(16 42 86 / 0.06), 0 10px 28px -12px rgb(16 42 86 / 0.18);
+  --dock: 0 2px 6px rgb(16 42 86 / 0.1), 0 16px 36px -10px rgb(16 42 86 / 0.34);
+  --settle: cubic-bezier(0.2, 0.9, 0.3, 1);
+  --snap: cubic-bezier(0.3, 1.5, 0.5, 1);
 }
 .dark {
   color-scheme: dark;
@@ -43,7 +48,10 @@
   --alert-soft: #55222d;
   --wait-ink: #ffcf87;
   --wait-soft: #4a3820;
-  --hero: #0c2146;
+  --hero: #0d2551;
+  --field: #6683b8;
+  --lift: 0 0 0 1px #23407a;
+  --dock: 0 0 0 1px #2f5194, 0 16px 36px -8px rgb(0 0 0 / 0.6);
 }
 @theme inline {
   --color-page: var(--page);
@@ -64,6 +72,11 @@
   --color-wait-ink: var(--wait-ink);
   --color-wait-soft: var(--wait-soft);
   --color-hero: var(--hero);
+  --color-field: var(--field);
+  --shadow-lift: var(--lift);
+  --shadow-dock: var(--dock);
+  --ease-settle: var(--settle);
+  --ease-snap: var(--snap);
   --font-sans: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
   --font-display: "Bricolage Grotesque Variable", "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
 }
@@ -79,11 +92,72 @@
 }
 @layer components {
   .amount { font-family: var(--font-display); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; white-space: nowrap; }
+  .panel { border-radius: 1.5rem; background: var(--surface); box-shadow: var(--lift); }
+  .hero { position: relative; isolation: isolate; overflow: hidden; background: var(--hero); color: #fff; }
 }
-@keyframes coin-hold { 50% { transform: scale(1.12); } }
-.coin-hold { animation: coin-hold 1.8s ease-in-out infinite; }
-@keyframes seal { from { transform: scale(0.8); opacity: 0; } }
-.seal { animation: seal 0.5s cubic-bezier(0.2, 1.3, 0.4, 1); }
+
+/* ---------- Mouvement ----------
+   Règle : l'état écrit hors des @keyframes est toujours l'état final.
+   Sans animation (réglage « réduire les mouvements »), chaque écran reste complet. */
+@property --n { syntax: "<integer>"; initial-value: 0; inherits: false; }
+@keyframes enter { from { opacity: 0; transform: translateY(10px); } }
+@keyframes pop { from { opacity: 0; transform: scale(0.5); } }
+@keyframes shake { 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(2px); } }
+@keyframes draw { from { stroke-dashoffset: 1; } }
+@keyframes ring-fill { from { stroke-dasharray: 0 400; } }
+@keyframes count { from { --n: 0; } }
+@keyframes grow-x { from { transform: scaleX(0); } }
+@keyframes grow-y { from { transform: scaleY(0); } }
+@keyframes from-start { from { transform: translateX(calc(var(--x) * -1%)); } }
+@keyframes digit { from { transform: translateY(110%); } }
+@keyframes beat { 50% { transform: scale(1.12); } }
+@keyframes flip { 50% { transform: scaleX(0.08); } }
+@keyframes ripple { from { opacity: 0.9; transform: scale(0.72); } to { opacity: 0; transform: scale(1.12); } }
+@keyframes ring-bell { 15%, 55% { transform: rotate(14deg); } 35%, 75% { transform: rotate(-12deg); } }
+@keyframes shimmer { to { background-position: -200% 0; } }
+@keyframes dock-left { from { opacity: 0; transform: translate(-16px, 5px) rotate(-16deg); } }
+@keyframes dock-right { from { opacity: 0; transform: translate(16px, -5px) rotate(16deg); } }
+
+.enter { animation: enter 0.34s var(--settle) backwards; }
+.pop { animation: pop 0.38s var(--snap) backwards; }
+.shake { animation: shake 0.4s ease-out; }
+.draw { stroke-dasharray: 1; animation: draw 0.4s 0.12s ease-out backwards; }
+.grow-x { transform-origin: left; animation: grow-x 0.8s 0.15s var(--settle) backwards; }
+.grow-y { transform-origin: top; animation: grow-y 0.35s ease-out backwards; }
+.from-start { animation: from-start 1s 0.2s var(--settle) backwards; }
+.digit { display: inline-block; animation: digit 0.5s var(--settle) backwards; }
+.beat { animation: beat 1.8s ease-in-out infinite; }
+.bell { transform-origin: top center; animation: ring-bell 0.7s 0.6s ease-in-out; }
+.ripple { opacity: 0; animation: ripple 1s ease-out 2; }
+.shimmer { background: linear-gradient(100deg, var(--sunken) 35%, var(--surface) 50%, var(--sunken) 65%) 0 0 / 200% 100%; animation: shimmer 1.3s linear infinite; }
+.ring-fill { animation: ring-fill 0.9s var(--settle); }
+.count { --n: var(--to); counter-reset: n var(--n); animation: count 0.9s var(--settle); }
+.count::after { content: counter(n); }
+
+/* Le bouclier : deux moitiés (acheteur, vendeur) qui s'emboîtent autour de la pièce. */
+.shield { overflow: visible; }
+.shield g, .shield circle { transform-box: view-box; transform-origin: 24px 24px; }
+.shield .half { transition: transform 0.55s var(--snap), opacity 0.35s; }
+.shield .left { opacity: 0.7; transform: translate(-7px, 2.5px) rotate(-9deg); }
+.shield .right { opacity: 0.7; transform: translate(7px, -2.5px) rotate(9deg); }
+.shield[data-left="true"] .left, .shield[data-right="true"] .right { opacity: 1; transform: none; }
+.shield .coin { transition: transform 0.45s 0.1s var(--snap); transform: scale(0.78); }
+.shield[data-coin="true"] .coin { transform: none; }
+.shield[data-state="error"][data-coin] .coin { transform: scale(0.78); }
+.shield .seam { opacity: 0; transition: opacity 0.2s 0.3s; }
+.shield[data-left="true"][data-right="true"] .seam { opacity: 1; }
+.shield .halo { opacity: 0; }
+.shield[data-state="busy"] .coin { animation: flip 0.8s ease-in-out infinite; }
+.shield[data-state="ok"] .halo { animation: ripple 0.9s ease-out; }
+.shield[data-state="error"] { animation: shake 0.4s ease-out; }
+.shield[data-state="error"][data-left] .left { opacity: 1; transform: translate(-5px, 1.5px) rotate(-6deg); }
+.shield[data-state="error"][data-right] .right { opacity: 1; transform: translate(5px, -1.5px) rotate(6deg); }
+.shield[data-state="error"][data-left][data-right] .seam { opacity: 0; transition: none; }
+.shield[data-intro="true"] .left { animation: dock-left 0.7s 0.1s var(--snap) backwards; }
+.shield[data-intro="true"] .right { animation: dock-right 0.7s 0.1s var(--snap) backwards; }
+.shield[data-intro="true"] .coin { animation: pop 0.45s 0.6s var(--snap) backwards; }
+.shield[data-intro="true"] .seam { animation: enter 0.2s 0.6s backwards; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

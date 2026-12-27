@@ -4,6 +4,7 @@ import type { FeePayer } from "@/generated/prisma/enums";
 import { formatDate, formatXaf } from "@/lib/format";
 import type { Lang, T } from "@/lib/i18n";
 import type { TransactionListItem } from "@/server/services/transactions";
+import { MiniTrack } from "./money-track";
 import { Rows, StatusPill } from "./ui";
 
 export function Photo({ id, token, alt = "", className = "" }: { id: string | null; token?: string; alt?: string; className?: string }) {
@@ -14,9 +15,9 @@ export function Photo({ id, token, alt = "", className = "" }: { id: string | nu
 
 export function DealItem({ d, lang, t }: { d: TransactionListItem; lang: Lang; t: T }) {
   return (
-    <li className="py-4 first:pt-0 last:pb-0">
+    <li className="group relative py-4 first:pt-0 last:pb-0">
       <div className="flex gap-3.5">
-        <Photo id={d.photoId} className="size-16 shrink-0 rounded-xl" />
+        <Photo id={d.photoId} className="size-16 shrink-0 rounded-2xl transition-transform duration-300 group-hover:scale-105" />
         <div className="min-w-0 flex-1">
           <p className="line-clamp-2 leading-snug font-bold">{d.product}</p>
           <p className="amount mt-0.5 text-lg">{formatXaf(d.priceXaf, lang)}</p>
@@ -27,9 +28,10 @@ export function DealItem({ d, lang, t }: { d: TransactionListItem; lang: Lang; t
         <b className="text-ink">{d.role === "BUYER" ? t("toi", "you") : (d.buyer ?? t("pas encore", "none yet"))}</b>
         <span className="block">{t("Créée le", "Created")} {formatDate(d.createdAt, lang)}</span>
       </p>
-      <div className="mt-2.5 flex items-center justify-between gap-3">
+      <div className="mt-3"><MiniTrack status={d.status} /></div>
+      <div className="mt-2 flex items-center justify-between gap-3">
         <StatusPill status={d.status} lang={lang} />
-        <Link href={`/transactions/${d.id}`} className="inline-flex min-h-11 items-center rounded-lg px-2 font-semibold text-primary-strong underline decoration-2 underline-offset-4" aria-label={`${t("Voir les détails", "View details")} : ${d.product}`}>{t("Voir les détails", "View details")}</Link>
+        <Link href={`/transactions/${d.id}`} className="inline-flex min-h-11 items-center rounded-lg px-2 font-semibold text-primary-strong underline decoration-2 underline-offset-4 after:absolute after:inset-0 after:rounded-2xl" aria-label={`${t("Voir les détails", "View details")} : ${d.product}`}>{t("Voir les détails", "View details")}</Link>
       </div>
     </li>
   );

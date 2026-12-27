@@ -16,7 +16,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
     <>
       <PageTitle title={t("Mes transactions", "My deals")} />
       <nav aria-label={t("Filtrer", "Filter")} className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1">
-        {tabs.map(([k, l]) => <Link key={k} href={`/transactions?filtre=${k}`} aria-current={k === filter ? "page" : undefined} className={`inline-flex min-h-11 shrink-0 items-center rounded-xl px-4 font-semibold ${k === filter ? "bg-ink text-page" : "border border-line bg-surface"}`}>{l}</Link>)}
+        {tabs.map(([k, l]) => <Link key={k} href={`/transactions?filtre=${k}`} aria-current={k === filter ? "page" : undefined} className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-4 font-semibold transition duration-200 active:scale-95 ${k === filter ? "bg-ink text-page" : "bg-surface shadow-lift"}`}>{l}</Link>)}
       </nav>
       {r.items.length ? <Card><ul className="divide-y divide-line">{r.items.map((d) => <DealItem key={d.id} d={d} lang={lang} t={t} />)}</ul></Card>
         : <Empty title={t("Aucune transaction ici", "No deals here")} action={<ButtonLink href="/transactions/nouvelle">{t("Nouvelle transaction", "New deal")}</ButtonLink>} />}

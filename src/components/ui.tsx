@@ -4,18 +4,19 @@ import { ChevronLeft, Loader2 } from "lucide-react";
 import type { TransactionStatus } from "@/generated/prisma/enums";
 import type { Lang } from "@/lib/i18n";
 import { pick, STATUS, STATUS_TONE } from "@/lib/labels";
+import { TrustShield } from "./trust-shield";
 
 const VARIANT = {
-  primary: "bg-primary text-white hover:brightness-110",
-  safe: "bg-[#15803d] text-white hover:brightness-110",
+  primary: "bg-primary text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.22),0_8px_18px_-8px_rgb(20_86_217/0.7)] hover:brightness-110",
+  safe: "bg-[#15803d] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.22),0_8px_18px_-8px_rgb(21_128_61/0.7)] hover:brightness-110",
   danger: "bg-alert text-white hover:brightness-110",
   secondary: "bg-primary-soft text-primary-strong hover:brightness-95",
-  ghost: "border border-line text-ink hover:bg-sunken",
+  ghost: "border border-field/60 text-ink hover:bg-sunken",
   light: "bg-white text-[#102a56] hover:bg-[#e4edfd]",
 };
 export type Variant = keyof typeof VARIANT;
 export const buttonClass = (v: Variant = "primary", extra = "") =>
-  `inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-center font-semibold transition active:scale-[0.98] disabled:pointer-events-none disabled:opacity-55 ${VARIANT[v]} ${extra}`;
+  `inline-flex min-h-13 items-center justify-center gap-2 rounded-2xl px-5 py-2.5 text-center font-semibold transition duration-200 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-55 ${VARIANT[v]} ${extra}`;
 
 export function Button({ variant = "primary", busy, className = "", children, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; busy?: boolean }) {
   return (
@@ -30,7 +31,7 @@ export function ButtonLink({ href, variant = "primary", className = "", children
 }
 
 export const Card = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
-  <section className={`rounded-[1.25rem] border border-line bg-surface p-4 sm:p-5 ${className}`}>{children}</section>
+  <section className={`panel p-5 ${className}`}>{children}</section>
 );
 
 export function PageTitle({ title, back, backLabel, children }: { title: string; back?: string; backLabel?: string; children?: ReactNode }) {
@@ -41,7 +42,7 @@ export function PageTitle({ title, back, backLabel, children }: { title: string;
           <ChevronLeft className="size-5" aria-hidden />{backLabel}
         </Link>
       )}
-      <h1 className="text-[1.75rem]">{title}</h1>
+      <h1 className="text-[2rem]">{title}</h1>
       {children && <div className="mt-1.5 max-w-prose text-soft">{children}</div>}
     </header>
   );
@@ -53,19 +54,20 @@ const TONE = {
 };
 export type Tone = keyof typeof TONE;
 export const Pill = ({ tone = "grey", children }: { tone?: Tone; children: ReactNode }) => (
-  <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-sm font-semibold ${TONE[tone]}`}>{children}</span>
+  <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-sm font-semibold ${TONE[tone]}`}>{children}</span>
 );
 export const StatusPill = ({ status, lang }: { status: TransactionStatus; lang: Lang }) => <Pill tone={STATUS_TONE[status]}>{pick(STATUS[status], lang)}</Pill>;
 
 export const Notice = ({ tone = "blue", title, children }: { tone?: Tone; title?: string; children?: ReactNode }) => (
-  <div className={`rounded-xl px-4 py-3 ${TONE[tone]}`}>
+  <div className={`enter rounded-2xl px-4 py-3 ${TONE[tone]}`}>
     {title && <p className="font-bold">{title}</p>}
     {children && <div>{children}</div>}
   </div>
 );
 
 export const Empty = ({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) => (
-  <div className="rounded-[1.25rem] border-2 border-dashed border-line px-5 py-10 text-center">
+  <div className="rounded-[1.5rem] border-2 border-dashed border-line px-5 py-9 text-center">
+    <TrustShield size={76} left={false} right={false} className="mx-auto mb-4" />
     <p className="font-display text-xl font-bold">{title}</p>
     {children && <p className="mx-auto mt-1 max-w-sm text-soft">{children}</p>}
     {action && <div className="mt-5">{action}</div>}

@@ -6,12 +6,12 @@ import { LANG_COOKIE, THEME_COOKIE } from "@/lib/i18n";
 import { useI18n } from "./i18n-provider";
 
 const save = (name: string, value: string) => { document.cookie = `${name}=${value}; Path=/; Max-Age=31536000; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`; };
-export function LangSwitch({ onChange }: { onChange?: (l: "FR" | "EN") => void }) {
+export function LangSwitch({ onChange, light = false }: { onChange?: (l: "FR" | "EN") => void; light?: boolean }) {
   const { lang } = useI18n();
   const router = useRouter();
   const next = lang === "fr" ? "en" : "fr";
   return (
-    <button type="button" lang={next} onClick={() => { save(LANG_COOKIE, next); onChange?.(next === "en" ? "EN" : "FR"); router.refresh(); }} className="min-h-11 rounded-lg px-3 font-semibold text-primary-strong">
+    <button type="button" lang={next} onClick={() => { save(LANG_COOKIE, next); onChange?.(next === "en" ? "EN" : "FR"); router.refresh(); }} className={`min-h-11 rounded-lg px-3 font-semibold ${light ? "text-white" : "text-primary-strong"}`}>
       {next === "en" ? "English" : "Français"}
     </button>
   );

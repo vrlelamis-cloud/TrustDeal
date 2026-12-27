@@ -75,7 +75,7 @@ export async function register(input: z.infer<typeof registerSchema>, meta: { ip
   return { user, token: await createSession(user.id, meta.userAgent) };
 }
 
-export async function login(email: string, password: string, meta: { ipHash: string; userAgent: string | null }) {
+export async function login(email: string, password: string, meta: { ipHash: string; userAgent: string | null; remember?: boolean }) {
   // Compté avant la vérification : des essais simultanés ne contournent pas la limite
   const attempts = await hit(LOGIN, email);
   if (attempts > LOGIN.max) {
@@ -91,7 +91,7 @@ export async function login(email: string, password: string, meta: { ipHash: str
   if (user.status === "SUSPENDED") throw suspended();
   await clearLimit(LOGIN, email);
   await audit({ action: "auth.login", actorId: user.id, ipHash: meta.ipHash });
-  return { user, token: await createSession(user.id, meta.userAgent) };
+  return { user, token: await createSession(user.id, meta.userAgent, meta.remember) };
 }
 
 export async function logout(user: SessionUser | null) {
@@ -203,14 +203,14 @@ export async function requestLoginCode(phone: string) {
   const user = await db.user.findUnique({ where: { phone } });
   if (user?.phoneVerifiedAt && user.status === "ACTIVE") await sendCode(user, phone, "PHONE_LOGIN");
 }
-export async function loginWithCode(phone: string, code: string, meta: { ipHash: string; userAgent: string | null }) {
+export async function loginWithCode(phone: string, code: string, meta: { ipHash: string; userAgent: string | null; remember?: boolean }) {
   requireSms();
   const user = await db.user.findUnique({ where: { phone } });
   if (!user?.phoneVerifiedAt || user.status === "DELETED") throw badCode();
   await checkCode(user.id, "PHONE_LOGIN", code);
   if (user.status === "SUSPENDED") throw suspended();
   await audit({ action: "auth.login_phone", actorId: user.id, ipHash: meta.ipHash });
-  return { user, token: await createSession(user.id, meta.userAgent) };
+  return { user, token: await createSession(user.id, meta.userAgent, meta.remember) };
 }
 
 /* ---------- Identité : contrôle humain uniquement ---------- */

@@ -21,10 +21,14 @@ export function Onboarding() {
     <div className="flex min-h-[calc(100dvh-10rem)] flex-col">
       <MoneyTrack status={s.status} t={t} amount={formatXaf(50_000, lang)} />
       <div className="mt-8 flex-1" aria-live="polite">
-        <h1 className="text-4xl">{s.title}</h1>
+       <div key={i} className="enter">
+        <h1 className="text-[2.6rem]">{s.title}</h1>
         <p className="mt-3 text-lg text-soft">{s.text}</p>
+       </div>
       </div>
-      <p className="mb-4 text-soft">{t("Étape", "Step")} {i + 1} {t("sur", "of")} 3</p>
+      <div className="mb-5 grid grid-cols-3 gap-2">
+        {steps.map((x, k) => <button key={x.status} type="button" onClick={() => setI(k)} aria-current={k === i ? "step" : undefined} aria-label={`${t("Étape", "Step")} ${k + 1} : ${x.title}`} className="grid min-h-11 items-center rounded-lg"><span className="h-1.5 overflow-hidden rounded-full bg-line"><span className={`block h-full origin-left rounded-full bg-primary transition-transform duration-500 ease-settle ${k <= i ? "" : "scale-x-0"}`} /></span></button>)}
+      </div>
       {i < 2 ? (
         <div className="grid grid-cols-2 gap-3">
           <Button variant="ghost" onClick={() => leave("/connexion")}>{t("Passer", "Skip")}</Button>
