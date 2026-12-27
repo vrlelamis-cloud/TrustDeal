@@ -5,6 +5,7 @@ databases:
     plan: free
     region: frankfurt # la région Render la plus proche du Cameroun
     databaseName: trustdeal
+    ipAllowList: [] # base joignable uniquement par le site, pas depuis Internet
 
 services:
   - type: web
