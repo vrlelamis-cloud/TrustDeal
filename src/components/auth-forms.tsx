@@ -10,7 +10,7 @@ import { Button, ButtonLink, Notice } from "./ui";
 
 const linkCls = "font-semibold text-primary-strong underline decoration-2 underline-offset-4";
 /** Laisse voir le bouclier se refermer, puis charge la page entière avec la nouvelle session. */
-const go = (to: string) => { setTimeout(() => window.location.assign(to), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 450); };
+const go = (to: string) => { try { localStorage.setItem("td_onboarded", "1"); } catch { /* stockage bloqué */ } setTimeout(() => window.location.assign(to), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 450); };
 
 const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(s.trim());
 const TYPOS: Record<string, string> = { "gmial.com": "gmail.com", "gmai.com": "gmail.com", "gmail.co": "gmail.com", "gmail.cm": "gmail.com", "gamil.com": "gmail.com", "gmail.con": "gmail.com", "yaho.fr": "yahoo.fr", "yahou.fr": "yahoo.fr", "yahoo.con": "yahoo.com", "hotmial.com": "hotmail.com", "hotmail.con": "hotmail.com", "outlok.com": "outlook.com" };

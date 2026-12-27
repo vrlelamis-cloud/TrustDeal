@@ -85,6 +85,12 @@ export const Rows = ({ items }: { items: [ReactNode, ReactNode][] }) => (
   </dl>
 );
 
+export const Questions = ({ items }: { items: [string, string][] }) => (
+  <div className="-my-2 divide-y divide-line">{items.map(([q, a]) => (
+    <details key={q} className="group py-1"><summary className="flex min-h-12 list-none items-center justify-between gap-3 font-semibold [&::-webkit-details-marker]:hidden">{q}<span className="text-2xl leading-none text-soft transition-transform duration-200 group-open:rotate-45" aria-hidden>+</span></summary><p className="enter max-w-prose pb-3 text-soft">{a}</p></details>
+  ))}</div>
+);
+
 export function Pager({ page, pages, href, labels }: { page: number; pages: number; href: (p: number) => string; labels: [string, string] }) {
   if (pages < 2) return null;
   return (

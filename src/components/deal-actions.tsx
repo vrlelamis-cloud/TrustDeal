@@ -3,7 +3,7 @@ import { Check as CheckIcon, Copy, MessageCircle, Star } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { DeliveryMethod, DisputeReason, FeePayer, PaymentMethod, ProductCategory } from "@/generated/prisma/enums";
-import { formatXaf } from "@/lib/format";
+import { digits, formatXaf, spaced } from "@/lib/format";
 import { CATEGORY, DELIVERY, METHOD, pick, REASON } from "@/lib/labels";
 import { computeBreakdown, MIN_PRICE_XAF } from "@/lib/money";
 import { ApiError, useSubmit } from "./api-client";
@@ -13,10 +13,6 @@ import { useI18n } from "./i18n-provider";
 import { Button, buttonClass, Card, Notice } from "./ui";
 
 const entries = <K extends string>(l: Record<K, readonly [string, string]>, lang: "fr" | "en") => (Object.keys(l) as K[]).map((k) => [k, pick(l[k], lang)] as [K, string]);
-/** Accepte « 50 000 FCFA », « 50.000 » ou « 50k » ; garde un nombre propre. */
-const digits = (s: string) => (/\d\s*k\s*$/i.test(s) ? `${s.replace(/\D/g, "")}000` : s.replace(/\D/g, "")).slice(0, 9);
-const spaced = (s: string) => s.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
-
 const BLANK = { name: "", description: "", category: "" as ProductCategory | "", price: "", delivery: "", photoIds: [] as string[], deliveryCity: "", deliveryMethod: "" as DeliveryMethod | "", receiptConditions: "", invitedEmail: "" };
 /** Champs du serveur visibles à chaque étape : une erreur ramène au bon écran. */
 const STEP_FIELDS = [["name", "description", "category", "photoIds"], ["priceXaf", "deliveryFeeXaf", "feePayer"], ["sellerCity", "deliveryCity", "deliveryMethod", "receiptConditions", "invitedEmail"]];

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { after } from "next/server";
-import { LinkIcon, Plus, ScrollText } from "lucide-react";
-import { DealItem } from "@/components/deal";
+import { ChevronRight, LinkIcon, Plus, ScrollText } from "lucide-react";
+import { DealItem, Photo } from "@/components/deal";
 import { ThemeToggle } from "@/components/prefs";
 import { Count, Rolling, Rosette } from "@/components/trust-shield";
 import { ButtonLink, Card, Empty, Notice } from "@/components/ui";
@@ -22,8 +22,9 @@ export default async function Page() {
     { n: d.completed, label: t("Terminées", "Completed"), href: "/historique" },
     { n: d.disputes, label: t("Litiges ouverts", "Open disputes"), href: "/litiges", alert: d.disputes > 0 },
   ];
+  const act = (x: (typeof d.todo)[number]) => ({ AWAITING_BUYER: [t("Envoie le lien à ton acheteur", "Send the link to your buyer"), ""], AWAITING_PAYMENT: [t("Paie pour lancer l'expédition", "Pay so the seller can ship"), "/payer"], SHIPMENT_AUTHORIZED: [t("Expédie, le paiement est confirmé", "Ship it, the payment is confirmed"), "/livraison"], SHIPPED: [t("Vérifie le produit à l'arrivée", "Check the item on arrival"), "/reception"] } as Partial<Record<typeof x.status, [string, string]>>)[x.status] ?? [t("Voir les détails", "View details"), ""];
   return (
-    <div className="grid gap-5">
+    <div className="grid grid-cols-1 gap-5">
       {!user.emailVerifiedAt && <Notice tone="amber" title={t("Confirme ton email pour acheter et vendre", "Confirm your email to buy and sell")}><Link href="/profil" className="font-semibold underline">{t("Ouvrir mon profil", "Open my profile")}</Link></Notice>}
       <section className="hero -order-1 rounded-[1.75rem] p-5 shadow-lift sm:p-7">
         <Rosette className="-top-32 -right-28 size-96" />
@@ -32,6 +33,19 @@ export default async function Page() {
         <p className="amount mt-1"><Rolling text={formatXaf(d.heldXaf, lang)} max={2.75} /></p>
         <ButtonLink href="/transactions/nouvelle" variant="light" className="mt-6 min-h-14 w-full text-lg"><Plus className="size-6" aria-hidden />{t("Nouvelle transaction", "New deal")}</ButtonLink>
       </section>
+      {d.todo.length > 0 && (
+        <section>
+          <h2 className="mb-3 text-xl">{t("À toi de jouer", "Your move")}</h2>
+          <ul className="panel divide-y divide-line px-4">
+            {d.todo.map((x) => { const [label, to] = act(x); return (
+              <li key={x.id}><Link href={`/transactions/${x.id}${to}`} className="group flex min-h-18 items-center gap-3.5 py-3">
+                <Photo id={x.photoId} className="size-12 shrink-0 rounded-xl" />
+                <span className="min-w-0 flex-1"><span className="block leading-snug font-bold">{label}</span><span className="block truncate text-soft"><b className="amount text-ink">{formatXaf(x.priceXaf, lang)}</b> {x.product}</span></span>
+                <ChevronRight className="size-5 shrink-0 text-primary-strong transition-transform duration-200 group-hover:translate-x-1" aria-hidden />
+              </Link></li>); })}
+          </ul>
+        </section>
+      )}
       <div>
         <div className="grid grid-cols-2 gap-3">
           <ButtonLink href="/rejoindre" variant="secondary" className="px-3"><LinkIcon className="size-5 shrink-0" aria-hidden />{t("Rejoindre", "Join")}</ButtonLink>

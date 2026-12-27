@@ -1,13 +1,11 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-export function SplashRedirect({ to }: { to: string }) {
+/** Dans l'application installée, une personne déjà inscrite va droit à la connexion. Sur le web, l'accueil reste l'accueil. */
+export function SplashRedirect() {
   const router = useRouter();
   useEffect(() => {
-    let dest = to, wait = 1500;
-    try { if (to === "/bienvenue" && localStorage.getItem("td_onboarded")) { dest = "/connexion"; wait = 0; } } catch { /* stockage bloqué */ }
-    const id = setTimeout(() => router.replace(dest), wait);
-    return () => clearTimeout(id);
-  }, [to, router]);
+    try { if (matchMedia("(display-mode: standalone)").matches && localStorage.getItem("td_onboarded")) router.replace("/connexion"); } catch { /* stockage bloqué */ }
+  }, [router]);
   return null;
 }

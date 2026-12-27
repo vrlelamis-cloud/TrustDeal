@@ -13,6 +13,28 @@
 
 ---
 
+## Jetons réels du site (prioritaires sur le reste de ce fichier)
+
+Source : `src/app/globals.css`. Le reste du fichier est la proposition d'origine du skill.
+
+| Rôle | Jeton | Clair | Sombre |
+|---|---|---|---|
+| Fond de page, `surface-1` | `page` | `#F8FAFC` | `#050A18` |
+| Carte, `surface-2` | `surface` | `#FFFFFF` | `#0E1830` |
+| Zone en creux, `surface-3` | `sunken` | `#E9EEF6` | `#18243F` |
+| Bande forte | `hero` | `#0B1733` | `#0F1D3F` |
+| Texte, texte secondaire | `ink`, `soft` | `#0B1733`, `#475569` | `#F8FAFC`, `#A9B8D2` |
+| Action | `primary` | `#1B4FD8` | `#2F62E6` |
+| Succès, attente, erreur | `safe-ink`, `wait-ink`, `alert-ink` | `#116932`, `#7F4A05`, `#B01C1C` | `#7CE3A4`, `#F7CD72`, `#FFA8A8` |
+| Argent (pièce) | `--coin` | `#F0B93A` | `#F0B93A` |
+
+- **Titres du site public** : `text-display` (2,35 à 4,4 rem) et `text-title` (1,8 à 3 rem), fluides. Écrans du compte : tailles fixes.
+- **Espacement** : base 4 px. Conteneur public et compte : 72 rem. Texte : 34 rem au plus.
+- **Mouvement** : gestes 120 à 220 ms, vues 220 à 400 ms, courbe `--settle`. Au défilement : GSAP `scrub`, sans courbe.
+- **Une seule surface** : pas de cadre dans une carte ; séparer par une ligne ou de l'espace.
+
+---
+
 ## Global Rules
 
 ### Color Palette

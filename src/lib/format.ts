@@ -16,3 +16,7 @@ export function formatDateTime(d: Date | string, lang: Lang = "fr"): string {
   const time = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: TZ }).format(new Date(d));
   return lang === "en" ? `${formatDate(d, lang)}, ${time}` : `${formatDate(d, lang)} à ${time.replace(":", "h")}`;
 }
+
+/** Accepte « 50 000 FCFA », « 50.000 » ou « 50k » ; garde un nombre propre. */
+export const digits = (s: string) => (/\d\s*k\s*$/i.test(s) ? `${s.replace(/\D/g, "")}000` : s.replace(/\D/g, "")).slice(0, 9);
+export const spaced = (s: string) => s.replace(/\B(?=(\d{3})+(?!\d))/g, " ");

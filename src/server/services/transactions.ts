@@ -69,6 +69,13 @@ const listSelect = {
 export type ListFilter = "all" | "open" | "closed" | "sales" | "purchases";
 export const PAGE = 20;
 
+type Row = Prisma.TransactionGetPayload<{ select: typeof listSelect }>;
+const toItem = (r: Row, userId: string) => ({
+  id: r.id, reference: r.reference, status: r.status, priceXaf: r.priceXaf, createdAt: r.createdAt,
+  product: r.product.name, category: r.product.category, photoId: r.product.photos[0]?.id ?? null,
+  seller: publicName(r.seller), buyer: r.buyer && publicName(r.buyer), role: r.sellerId === userId ? ("SELLER" as const) : ("BUYER" as const),
+});
+
 export async function listTransactions(user: SessionUser, filter: ListFilter = "all", page = 1, take = PAGE) {
   const where: Prisma.TransactionWhereInput =
     filter === "sales" ? { sellerId: user.id } : filter === "purchases" ? { buyerId: user.id }
@@ -79,26 +86,25 @@ export async function listTransactions(user: SessionUser, filter: ListFilter = "
   ]);
   return {
     total, page, pages: Math.max(1, Math.ceil(total / take)),
-    items: rows.map((r) => ({
-      id: r.id, reference: r.reference, status: r.status, priceXaf: r.priceXaf, createdAt: r.createdAt,
-      product: r.product.name, category: r.product.category, photoId: r.product.photos[0]?.id ?? null,
-      seller: publicName(r.seller), buyer: r.buyer && publicName(r.buyer), role: r.sellerId === user.id ? ("SELLER" as const) : ("BUYER" as const),
-    })),
+    items: rows.map((r) => toItem(r, user.id)),
   };
 }
 export type TransactionListItem = Awaited<ReturnType<typeof listTransactions>>["items"][number];
 
 export async function dashboard(user: SessionUser) {
   const where = mine(user.id);
-  const [all, open, completed, disputes, recent, held] = await Promise.all([
+  // Ventes qui attendent un geste de cette personne, la plus ancienne d'abord
+  const todoWhere: Prisma.TransactionWhereInput = { OR: [{ sellerId: user.id, status: { in: ["AWAITING_BUYER", "SHIPMENT_AUTHORIZED"] } }, { buyerId: user.id, status: { in: ["AWAITING_PAYMENT", "SHIPPED"] } }] };
+  const [all, open, completed, disputes, recent, held, todo] = await Promise.all([
     db.transaction.count({ where }),
     db.transaction.count({ where: { ...where, status: { in: [...IN_PROGRESS] } } }),
     db.transaction.count({ where: { ...where, status: "PAYOUT_CONFIRMED" } }),
     db.dispute.count({ where: { transaction: where, status: { in: ["OPEN", "UNDER_REVIEW", "INFO_REQUIRED"] } } }),
     listTransactions(user, "all", 1, 5),
     db.transaction.aggregate({ where: { ...where, status: { in: ["PAYMENT_CONFIRMED", "SHIPMENT_AUTHORIZED", "SHIPPED", "RECEIVED", "DISPUTED"] } }, _sum: { totalPaidXaf: true } }),
+    db.transaction.findMany({ where: todoWhere, select: listSelect, orderBy: { updatedAt: "asc" }, take: 3 }),
   ]);
-  return { all, open, completed, disputes, recent: recent.items, heldXaf: held._sum.totalPaidXaf ?? 0 };
+  return { todo: todo.map((r) => toItem(r, user.id)), all, open, completed, disputes, recent: recent.items, heldXaf: held._sum.totalPaidXaf ?? 0 };
 }
 
 export async function getTransaction(user: SessionUser, id: string) {

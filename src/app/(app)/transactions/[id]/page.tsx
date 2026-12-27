@@ -21,11 +21,12 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const canCancel = d.status === "AWAITING_PAYMENT" || (d.status === "AWAITING_BUYER" && d.role === "SELLER");
   const old = d.disputes.filter((x) => d.status !== "DISPUTED" || x !== d.disputes[0]);
   return (
-    <div className="grid gap-4">
-      <div>
+    <div className="wide grid gap-4 lg:grid-cols-[1.15fr_1fr] lg:items-start lg:gap-6">
+      <div className="lg:col-span-2">
         <PageTitle back="/transactions" backLabel={t("Transactions", "Deals")} title={d.product.name} />
         <div className="-mt-2 flex flex-wrap items-center gap-2"><StatusPill status={d.status} lang={lang} /><span className="text-soft">{d.reference}</span></div>
       </div>
+      <div className="grid min-w-0 gap-4">
       {(await searchParams).nouveau && d.status === "AWAITING_BUYER" && <Notice tone="green" title={t("Transaction créée", "Deal created")} />}
       <MoneyTrack status={d.status} t={t} amount={formatXaf(d.totalPaidXaf, lang)} />
       <NextStep d={d} t={t} />
@@ -33,6 +34,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       {d.status === "PAYOUT_CONFIRMED" && d.role === "BUYER" && !d.review && <ReviewForm id={d.id} seller={d.seller} />}
       {d.review && <Notice tone="green" title={`${t("Avis de l'acheteur :", "Buyer review:")} ${d.review.rating}/5`}>{d.review.comment}</Notice>}
       <Card><h2 className="mb-4 text-xl">{t("Suivi", "Progress")}</h2><Timeline d={d} lang={lang} t={t} /><EventLog d={d} lang={lang} t={t} /></Card>
+      </div>
+      <div className="grid min-w-0 gap-4">
       <Card>
         <h2 className="text-xl">{t("Montants", "Amounts")}</h2>
         <Breakdown a={d} lang={lang} t={t} view="ALL" />
@@ -55,6 +58,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       {canDispute && <ButtonLink variant="ghost" href={`/transactions/${d.id}/litige`}>{t("Signaler un problème", "Report a problem")}</ButtonLink>}
       {canCancel && <CancelDeal id={d.id} />}
       {d.buyer && <Link href={`/signaler?transaction=${d.id}`} className="inline-flex min-h-11 items-center justify-center text-soft underline">{t("Signaler cette personne à TrustDeal", "Report this person to TrustDeal")}</Link>}
+      </div>
     </div>
   );
 }

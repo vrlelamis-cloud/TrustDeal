@@ -32,7 +32,7 @@ export function Nav({ unread, admin }: { unread: number; admin: boolean }) {
                 <Icon className={`${main ? "size-5 md:size-4" : "size-6"} ${badge ? "bell" : ""}`} strokeWidth={active(href) || main ? 2.5 : 2} aria-hidden />
                 {!!badge && <span className="pop absolute -top-0.5 -right-2 grid h-5 min-w-5 place-items-center rounded-full bg-alert px-1 text-xs text-white">{badge > 9 ? "9+" : badge}</span>}
               </span>
-              {short ? <><span className="@max-[21.5rem]:hidden md:inline">{label}</span><span className="@min-[21.5rem]:hidden md:hidden">{short}</span></> : label}
+              {short ? <><span className="max-md:@max-[21.5rem]:hidden">{label}</span><span className="@min-[21.5rem]:hidden md:hidden">{short}</span></> : label}
               {!!badge && <span className="sr-only">({badge} {t("non lues", "unread")})</span>}
             </Link>
           </li>
