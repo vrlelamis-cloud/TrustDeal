@@ -61,8 +61,9 @@ export function Exchange() {
           <div data-stage data-step="2" className="stage relative isolate w-full overflow-hidden rounded-[1.75rem] ring-1 ring-white/15 ring-inset">
             <Rosette className="-top-24 left-1/2 -ml-60 size-120" />
             <div className="px-6 pt-5 lg:px-10 lg:pt-10">
-              <div className="flex justify-between font-semibold lg:text-lg"><span>{t("Acheteur", "Buyer")}</span><span>{t("Vendeur", "Seller")}</span></div>
-              <div className="relative mt-3 h-14 lg:mt-5 lg:h-20">
+              <p className="font-semibold text-mist lg:text-xl">{t("Où est l'argent ?", "Where is the money?")}</p>
+              <div className="mt-3 grid grid-cols-3 text-[0.95rem] font-semibold lg:mt-6 lg:text-lg"><span>{t("Acheteur", "Buyer")}</span><span className="text-center">{t("Partenaire", "Partner")}</span><span className="text-right">{t("Vendeur", "Seller")}</span></div>
+              <div className="relative mt-2 h-14 lg:mt-4 lg:h-20">
                 <div data-lane className="absolute inset-x-6 inset-y-0 lg:inset-x-8">
                   <span className="absolute inset-x-0 top-1/2 h-0.5 bg-white/20" />
                   <span data-link className="absolute inset-x-0 top-1/2 h-0.5 origin-right bg-white/70" />
@@ -73,7 +74,7 @@ export function Exchange() {
                   <span data-coin className="absolute top-1/2 right-0 -mt-6 -mr-6 grid size-12 place-items-center rounded-full border-[3px] border-white bg-[var(--coin)] text-lg font-bold text-navy shadow-lg lg:-mt-8 lg:-mr-8 lg:size-16 lg:text-2xl">F</span>
                 </div>
               </div>
-              <div className="relative mt-2 h-14 lg:mt-6 lg:h-20">
+              <div className="relative mt-1 h-14 lg:mt-5 lg:h-20">
                 <div className="absolute inset-x-6 inset-y-0 lg:inset-x-8">
                   <span className="absolute inset-x-0 top-1/2 border-t-2 border-dashed border-white/25" />
                   <span data-parcel className="absolute top-1/2 left-0 -mt-6 -ml-6 grid size-12 place-items-center rounded-2xl bg-white text-navy shadow-lg lg:-mt-8 lg:-ml-8 lg:size-16"><Package className="size-6 lg:size-8" />
@@ -82,7 +83,7 @@ export function Exchange() {
                 </div>
               </div>
             </div>
-            <div className="where mt-2 grid px-6 pb-5 text-lg font-semibold lg:mt-6 lg:px-10 lg:pb-9 lg:text-2xl">{steps.map((s) => <p key={s.where}>{s.where}</p>)}</div>
+            <div className="where mt-1 grid px-6 pb-4 text-lg font-semibold lg:mt-6 lg:px-10 lg:pb-9 lg:text-2xl">{steps.map((s) => <p key={s.where}>{s.where}</p>)}</div>
           </div>
         </div>
         <ol data-steps>

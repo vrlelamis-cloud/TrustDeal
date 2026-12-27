@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AcceptInvitation } from "@/components/deal-actions";
 import { Breakdown, Photo, ScoreBadge } from "@/components/deal";
 import { Logo } from "@/components/logo";
 import { MoneyTrack } from "@/components/money-track";
-import { ThemeToggle } from "@/components/prefs";
-import { ButtonLink, Card, Empty, Notice, Rows } from "@/components/ui";
+import { LangSwitch, ThemeToggle } from "@/components/prefs";
+import { buttonClass, ButtonLink, Card, Empty, Notice, Rows } from "@/components/ui";
 import { formatDate, formatDateTime, formatXaf } from "@/lib/format";
 import { CATEGORY, DELIVERY, pick } from "@/lib/labels";
 import { AppError } from "@/lib/errors";
@@ -32,54 +33,78 @@ export default async function Page({ params }: P) {
   const inv = await load(getInvitation(token, user));
   if (inv.role === "BUYER" || (inv.role === "SELLER" && inv.state === "ACCEPTED")) redirect(`/transactions/${inv.transactionId}`);
   const d = inv.deal;
+  const mine = inv.role === "SELLER";
   return (
-    <div className="mx-auto max-w-xl px-4 pb-12">
-      <header className="flex items-center justify-between py-4"><Logo /><div className="flex items-center gap-2"><ThemeToggle />{user && <ButtonLink href="/accueil" variant="ghost">{t("Accueil", "Home")}</ButtonLink>}</div></header>
+    <div className={`mx-auto max-w-xl px-4 pb-12 ${d ? "lg:max-w-6xl lg:px-8" : ""}`}>
+      <header className="flex items-center justify-between py-4"><Logo /><div className="flex items-center gap-1">{!user && <LangSwitch />}<ThemeToggle />{user && <ButtonLink href="/accueil" variant="ghost">{t("Accueil", "Home")}</ButtonLink>}</div></header>
       {!d ? (
-        <Empty title={inv.state === "ACCEPTED" ? t("Un acheteur a déjà accepté", "A buyer has already accepted") : t("Ce lien n'est plus valable", "This link is no longer valid")}
-          action={inv.transactionId ? <ButtonLink href={`/transactions/${inv.transactionId}`}>{t("Ouvrir ma transaction", "Open my deal")}</ButtonLink> : undefined}>
-          {inv.state === "ACCEPTED" ? t("Si c'est toi, connecte-toi pour suivre la transaction.", "If that was you, log in to follow the deal.") : t("Demande un nouveau lien au vendeur.", "Ask the seller for a new link.")}
-        </Empty>
+        <main id="contenu">
+          <Empty heading="h1" title={inv.state === "ACCEPTED" ? t("Un acheteur a déjà accepté", "A buyer has already accepted") : t("Ce lien n'est plus valable", "This link is no longer valid")}
+            action={inv.transactionId ? <ButtonLink href={`/transactions/${inv.transactionId}`}>{t("Ouvrir ma transaction", "Open my deal")}</ButtonLink> : inv.state === "ACCEPTED" && !user ? <ButtonLink href={`/connexion?next=/t/${token}`}>{t("Se connecter", "Log in")}</ButtonLink> : undefined}>
+            {inv.state === "ACCEPTED" ? t("Si c'est toi, connecte-toi pour suivre la transaction.", "If that was you, log in to follow the deal.") : t("Demande un nouveau lien au vendeur.", "Ask the seller for a new link.")}
+          </Empty>
+        </main>
       ) : (
-        <main id="contenu" className="grid gap-4">
-          {d.photoIds.length > 0 && (
-            <div className="flex snap-x gap-2 overflow-x-auto rounded-[1.5rem]">
-              {d.photoIds.map((id, i) => <Photo key={id} id={id} token={token} alt={`${d.product}, photo ${i + 1}`} className={`aspect-[4/3] shrink-0 snap-center rounded-[1.5rem] ${d.photoIds.length > 1 ? "w-[88%]" : "w-full"}`} />)}
+        /* Téléphone : une colonne, l'action reste en bas de l'écran. Ordinateur : le prix et l'action restent à côté du produit. */
+        <main id="contenu" className="flex flex-col gap-4 lg:grid lg:grid-cols-[1.15fr_1fr] lg:items-start lg:gap-8">
+          <div className="grid min-w-0 gap-4">
+            {d.photoIds.length > 0 && (
+              <div className="flex snap-x gap-2 overflow-x-auto rounded-[1.5rem]">
+                {d.photoIds.map((id, i) => <Photo key={id} id={id} token={token} first={i === 0} alt={`${d.product}, photo ${i + 1}`} className={`aspect-[4/3] shrink-0 snap-center rounded-[1.5rem] ${d.photoIds.length > 1 ? "w-[88%]" : "w-full"}`} />)}
+              </div>
+            )}
+            <div>
+              <h1 className="text-3xl">{d.product}</h1>
+              <p className="amount mt-1 text-3xl text-primary-strong">{formatXaf(d.priceXaf, lang)}</p>
+              <p className="mt-3 whitespace-pre-line">{d.description}</p>
             </div>
-          )}
-          <div>
-            <h1 className="text-3xl">{d.product}</h1>
-            <p className="amount mt-1 text-3xl text-primary-strong">{formatXaf(d.priceXaf, lang)}</p>
-            <p className="mt-3 whitespace-pre-line">{d.description}</p>
+            <Card>
+              <h2 className="text-xl">{t("Le vendeur", "The seller")}</h2>
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2"><p className="text-lg font-bold">{d.seller.name}</p><ScoreBadge score={d.seller.score} /></div>
+              <p className="mt-1 text-soft">{d.seller.identityVerified ? t("Identité contrôlée par l'équipe", "Identity reviewed by the team") : t("Identité non contrôlée", "Identity not reviewed")}. {t("Ventes et achats terminés :", "Completed deals:")} {d.seller.deals}. {t("Inscrit depuis le", "Member since")} {formatDate(d.seller.since, lang)}.</p>
+              <p className="mt-3 border-t border-line pt-3 text-soft">{t("Le TrustScore compte les ventes terminées, les avis et les vérifications. C'est un repère, pas une garantie.", "The TrustScore counts completed deals, reviews and verifications. It is a guide, not a guarantee.")}</p>
+            </Card>
+            <Card>
+              <h2 className="text-xl">{t("Livraison et conditions", "Delivery and terms")}</h2>
+              <Rows items={[[t("Catégorie", "Category"), pick(CATEGORY[d.category], lang)], [t("Trajet", "Route"), `${d.sellerCity} ${t("vers", "to")} ${d.deliveryCity}`], [t("Livraison", "Delivery"), pick(DELIVERY[d.deliveryMethod], lang)], [t("Lien valable jusqu'au", "Link valid until"), formatDateTime(d.expiresAt, lang)]]} />
+              <p className="mt-3 font-semibold">{t("Conditions de réception", "Conditions on delivery")}</p>
+              <p className="whitespace-pre-line text-soft">{d.receiptConditions}</p>
+            </Card>
           </div>
-          <Card>
-            <h2 className="text-xl">{t("Le vendeur", "The seller")}</h2>
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-2"><p className="text-lg font-bold">{d.seller.name}</p><ScoreBadge score={d.seller.score} t={t} /></div>
-            <p className="mt-1 text-soft">{d.seller.identityVerified ? t("Identité contrôlée par l'équipe", "Identity reviewed by the team") : t("Identité non contrôlée", "Identity not reviewed")}. {t("Ventes et achats terminés :", "Completed deals:")} {d.seller.deals}. {t("Inscrit depuis le", "Member since")} {formatDate(d.seller.since, lang)}.</p>
-          </Card>
-          <Card>
-            <h2 className="text-xl">{t("Ce que tu paies", "What you pay")}</h2>
-            <Breakdown a={d} lang={lang} t={t} view="BUYER" />
-          </Card>
-          <Card>
-            <h2 className="text-xl">{t("Livraison et conditions", "Delivery and terms")}</h2>
-            <Rows items={[[t("Catégorie", "Category"), pick(CATEGORY[d.category], lang)], [t("Trajet", "Route"), `${d.sellerCity} ${t("vers", "to")} ${d.deliveryCity}`], [t("Livraison", "Delivery"), pick(DELIVERY[d.deliveryMethod], lang)], [t("Lien valable jusqu'au", "Link valid until"), formatDateTime(d.expiresAt, lang)]]} />
-            <p className="mt-3 font-semibold">{t("Conditions de réception", "Conditions on delivery")}</p>
-            <p className="whitespace-pre-line text-soft">{d.receiptConditions}</p>
-          </Card>
-          <MoneyTrack status="AWAITING_BUYER" t={t} amount={formatXaf(d.totalPaidXaf, lang)} />
-          {inv.role === "SELLER" ? (
-            <Notice title={t("C'est ta transaction", "This is your deal")}>{t("Voici ce que voit ton acheteur.", "This is what your buyer sees.")} <a className="font-bold underline" href={`/transactions/${inv.transactionId}`}>{t("Retour aux détails", "Back to details")}</a></Notice>
-          ) : user ? (
-            user.emailVerifiedAt ? <AcceptInvitation token={token} /> : <Notice tone="amber" title={t("Confirme d'abord ton email", "Confirm your email first")}><a className="font-bold underline" href="/profil">{t("Ouvrir mon profil", "Open my profile")}</a></Notice>
-          ) : (
-            <div className="grid gap-3">
-              <ButtonLink href={`/inscription?next=/t/${token}`}>{t("Créer un compte pour acheter", "Create an account to buy")}</ButtonLink>
-              <ButtonLink variant="ghost" href={`/connexion?next=/t/${token}`}>{t("J'ai déjà un compte", "I already have an account")}</ButtonLink>
-            </div>
-          )}
+          <div className="contents lg:sticky lg:top-6 lg:grid lg:gap-4">
+            <Card>
+              <h2 className="text-xl">{t("Ce que tu paies", "What you pay")}</h2>
+              <Breakdown a={d} lang={lang} t={t} view="BUYER" />
+            </Card>
+            <MoneyTrack status="AWAITING_BUYER" t={t} amount={formatXaf(d.totalPaidXaf, lang)}
+              next={t("Quand tu paies, le partenaire garde la somme. Le vendeur est payé après ta confirmation.", "When you pay, the partner holds the amount. The seller is paid after you confirm.")} />
+            {mine ? (
+              <Notice title={t("C'est ta transaction", "This is your deal")}>{t("Voici ce que voit ton acheteur.", "This is what your buyer sees.")} <a className="font-bold underline" href={`/transactions/${inv.transactionId}`}>{t("Retour aux détails", "Back to details")}</a></Notice>
+            ) : user ? (
+              user.emailVerifiedAt ? (
+                <>
+                  <div className={`${DOCK} flex items-center justify-between gap-3 lg:hidden`}>
+                    <Total label={t("Total à payer", "Total to pay")} amount={formatXaf(d.totalPaidXaf, lang)} />
+                    <a href="#accord" className={buttonClass("secondary", "shrink-0")}>{t("Lire et accepter", "Read and accept")}</a>
+                  </div>
+                  <div id="accord" className="scroll-mt-4"><AcceptInvitation token={token} /></div>
+                </>
+              ) : <Notice tone="amber" title={t("Confirme d'abord ton email", "Confirm your email first")}><a className="font-bold underline" href="/profil">{t("Ouvrir mon profil", "Open my profile")}</a></Notice>
+            ) : (
+              <>
+                <div className={`${DOCK} grid gap-2 lg:static lg:mx-0 lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-none`}>
+                  <div className="flex px-1 lg:hidden"><Total label={t("Total à payer", "Total to pay")} amount={formatXaf(d.totalPaidXaf, lang)} /></div>
+                  <ButtonLink href={`/inscription?next=/t/${token}`}>{t("Créer un compte pour acheter", "Create an account to buy")}</ButtonLink>
+                </div>
+                <Link href={`/connexion?next=/t/${token}`} className="inline-flex min-h-11 items-center justify-center rounded-lg font-semibold text-primary-strong underline underline-offset-4">{t("J'ai déjà un compte", "I already have an account")}</Link>
+              </>
+            )}
+          </div>
         </main>
       )}
     </div>
   );
 }
+/** Barre d'action du téléphone : collée au bas de l'écran, puis à sa place en fin de page. */
+const DOCK = "glass sticky bottom-3 z-10 -mx-1 rounded-[1.5rem] p-3 shadow-dock";
+const Total = ({ label, amount }: { label: string; amount: string }) => <p className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3"><span className="text-soft">{label}</span><span className="amount text-xl">{amount}</span></p>;

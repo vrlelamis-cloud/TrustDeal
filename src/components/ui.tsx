@@ -54,7 +54,7 @@ const TONE = {
 };
 export type Tone = keyof typeof TONE;
 export const Pill = ({ tone = "grey", children }: { tone?: Tone; children: ReactNode }) => (
-  <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-sm font-semibold ${TONE[tone]}`}>{children}</span>
+  <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-sm font-semibold whitespace-nowrap ${TONE[tone]}`}>{children}</span>
 );
 export const StatusPill = ({ status, lang }: { status: TransactionStatus; lang: Lang }) => <Pill tone={STATUS_TONE[status]}>{pick(STATUS[status], lang)}</Pill>;
 
@@ -65,10 +65,10 @@ export const Notice = ({ tone = "blue", title, children }: { tone?: Tone; title?
   </div>
 );
 
-export const Empty = ({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) => (
+export const Empty = ({ title, heading: H = "p", children, action }: { title: string; heading?: "p" | "h1"; children?: ReactNode; action?: ReactNode }) => (
   <div className="rounded-[1.5rem] border-2 border-dashed border-line px-5 py-9 text-center">
     <TrustShield size={76} left={false} right={false} className="mx-auto mb-4" />
-    <p className="font-display text-xl font-bold">{title}</p>
+    <H className="font-display text-xl font-bold">{title}</H>
     {children && <p className="mx-auto mt-1 max-w-sm text-soft">{children}</p>}
     {action && <div className="mt-5">{action}</div>}
   </div>
