@@ -60,7 +60,9 @@ export async function readBody(req: Request, max: number): Promise<Buffer> {
  */
 function wrap<B, U>(opts: Options<B>, handler: (c: Ctx<B, U>) => Promise<unknown>) {
   return async (req: Request, route: RouteCtx): Promise<Response> => {
-    let lang: Lang = toLang(readCookie(req, LANG_COOKIE) ?? req.headers.get("accept-language")?.slice(0, 2));
+    // Site web : même règle que les pages (français sauf choix de la personne). Appli mobile : langue du téléphone.
+    const mobile = req.headers.get("authorization")?.startsWith("Bearer ");
+    let lang: Lang = toLang(readCookie(req, LANG_COOKIE) ?? (mobile ? req.headers.get("accept-language")?.slice(0, 2) : undefined));
     try {
       const bearer = req.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
       const cookie = readCookie(req, cookieName());
