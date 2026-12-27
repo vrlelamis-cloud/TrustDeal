@@ -21,7 +21,7 @@ npm run db:seed         # comptes et ventes fictifs ; affiche les mots de passe
 npm run dev             # http://localhost:3000
 ```
 
-Mise en ligne : [Cloudflare](docs/CLOUDFLARE.md) ou [Render et autres](docs/DEPLOIEMENT.md).
+Mise en ligne : [Vercel](docs/VERCEL.md), [Cloudflare](docs/CLOUDFLARE.md) ou [Render et autres](docs/DEPLOIEMENT.md).
 
 ## Essayer en 3 minutes
 
@@ -68,6 +68,7 @@ Les tests appellent les vraies routes de l'API sur une vraie base PostgreSQL : i
 
 - [Architecture et API](docs/ARCHITECTURE.md)
 - [Brancher un vrai prestataire de paiement](docs/PAIEMENTS.md)
+- [Déploiement sur Vercel](docs/VERCEL.md)
 - [Déploiement sur Cloudflare](docs/CLOUDFLARE.md)
 - [Déploiement sur Render ou ailleurs](docs/DEPLOIEMENT.md)
 - [Points juridiques à valider](docs/JURIDIQUE.md)

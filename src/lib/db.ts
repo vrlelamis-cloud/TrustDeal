@@ -1,11 +1,12 @@
 import { PrismaPg } from "@prisma/adapter-pg";
+import { databaseUrl } from "../../scripts/database-url.mjs";
 import { cloudflareRequest } from "./cloudflare";
 import { PrismaClient, Prisma } from "@/generated/prisma/client";
 
 const g = globalThis as unknown as { __prisma?: PrismaClient };
 
 function create(max = Number(process.env.DATABASE_POOL ?? 10)) {
-  const connectionString = cloudflareRequest()?.env.HYPERDRIVE?.connectionString ?? process.env.DATABASE_URL;
+  const connectionString = cloudflareRequest()?.env.HYPERDRIVE?.connectionString ?? databaseUrl();
   if (!connectionString) throw new Error("DATABASE_URL est obligatoire");
   return new PrismaClient({ adapter: new PrismaPg({ connectionString, max }) });
 }

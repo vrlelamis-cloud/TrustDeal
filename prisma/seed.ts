@@ -20,6 +20,8 @@ if (!isDemoMode()) { console.error("Refusé : les données de démo ne s'install
 if (await db.user.findUnique({ where: { email: "vendeur@demo.trustdeal.test" } })) { console.log("Données de démo déjà présentes."); process.exit(0); }
 
 const gen = () => `Demo-${randomBytes(6).toString("base64url")}9`;
+// Un mot de passe choisi par l'utilisateur n'est jamais écrit dans les journaux de déploiement
+const shown = (value: string, chosen?: string) => (chosen ? "(celui que tu as choisi)" : value);
 const demoPassword = process.env.SEED_DEMO_PASSWORD || gen(), adminPassword = process.env.SEED_ADMIN_PASSWORD || gen();
 
 async function person(email: string, firstName: string, city: string, password: string, extra = {}): Promise<SessionUser> {
@@ -55,8 +57,8 @@ await sale("Sac à main en cuir", "FASHION", 22_500, "#7A2E5D");
 
 console.log(`
 Comptes de démonstration (fictifs) :
-  Vendeur        vendeur@demo.trustdeal.test   ${demoPassword}
-  Acheteur       acheteur@demo.trustdeal.test  ${demoPassword}
-  Administrateur admin@demo.trustdeal.test     ${adminPassword}
-Note-les maintenant : ils ne seront plus affichés.`);
+  Vendeur        vendeur@demo.trustdeal.test   ${shown(demoPassword, process.env.SEED_DEMO_PASSWORD)}
+  Acheteur       acheteur@demo.trustdeal.test  ${shown(demoPassword, process.env.SEED_DEMO_PASSWORD)}
+  Administrateur admin@demo.trustdeal.test     ${shown(adminPassword, process.env.SEED_ADMIN_PASSWORD)}
+Un mot de passe affiché ici ne le sera plus ensuite : note-le.`);
 process.exit(0);

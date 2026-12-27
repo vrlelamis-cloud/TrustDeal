@@ -7,9 +7,10 @@ import { createHash, randomUUID } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import pg from "pg";
+import { databaseUrl } from "./database-url.mjs";
 
 const dir = join(import.meta.dirname, "..", "prisma", "migrations");
-const url = process.env.DATABASE_URL;
+const url = databaseUrl(true);
 if (!url) {
   console.error("DATABASE_URL est absent. Copie .env.example vers .env et complète-le.");
   process.exit(1);

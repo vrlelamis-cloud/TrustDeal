@@ -20,7 +20,7 @@ const config: NextConfig = {
         // Le lien d'invitation et les jetons d'email ne fuient pas vers un autre site
         { key: "Referrer-Policy", value: "same-origin" },
         { key: "Permissions-Policy", value: "camera=(self), geolocation=(), microphone=(), payment=()" },
-        ...((process.env.APP_URL || process.env.RENDER_EXTERNAL_URL)?.startsWith("https://") ? [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }] : []),
+        ...(((process.env.APP_URL || process.env.RENDER_EXTERNAL_URL)?.startsWith("https://") || process.env.VERCEL) ? [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }] : []),
       ],
     }];
   },

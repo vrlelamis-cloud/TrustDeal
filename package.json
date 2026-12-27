@@ -58,6 +58,7 @@
     "cf:build": "node scripts/generate-cloudflare.mjs && opennextjs-cloudflare build",
     "cf:preview": "wrangler dev",
     "cf:build:demo": "npm run db:generate && npm run db:migrate && npm run db:seed && npm run cf:build",
-    "cf:deploy": "opennextjs-cloudflare deploy"
+    "cf:deploy": "opennextjs-cloudflare deploy",
+    "vercel-build": "node scripts/vercel-build.mjs"
   }
 }
