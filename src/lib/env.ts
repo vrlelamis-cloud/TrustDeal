@@ -16,6 +16,7 @@ const schema = z
     EMAIL_PROVIDER: z.enum(["sandbox", "smtp"]).default("sandbox"),
     SMTP_URL: optional,
     EMAIL_FROM: z.string().default("TrustDeal <no-reply@localhost>"),
+    ALERT_EMAIL: optional,
     SMS_PROVIDER: z.enum(["none", "sandbox"]).default("none"),
     CRON_SECRET: optional,
     TRUST_PROXY: bool,

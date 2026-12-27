@@ -42,7 +42,7 @@ Taux en points de base (300 = 3 %), sur le prix du produit seulement, arrondi au
 
 | Risque | Protection |
 | --- | --- |
-| Mots de passe | scrypt, sel unique |
+| Mots de passe | Argon2id, sel unique. Les anciennes empreintes scrypt sont remplacées à la connexion |
 | Essais répétés | 6 par compte et 200 par IP en 15 min. Seuil IP élevé car les opérateurs mobiles partagent les adresses |
 | Sessions | jeton aléatoire, empreinte seule en base, cookie HttpOnly, SameSite, Secure en HTTPS, 14 jours |
 | CSRF | SameSite=Lax et contrôle de l'origine |
@@ -50,6 +50,8 @@ Taux en points de base (300 = 3 %), sur le prix du produit seulement, arrondi au
 | Injection SQL | requêtes paramétrées |
 | Fichiers | image décodée et réencodée, métadonnées GPS retirées, accès contrôlé à chaque lecture |
 | Pièce d'identité | visible par le seul contrôleur, consultation tracée, image effacée après décision |
+| Actions sensibles des administrateurs | mot de passe redemandé, valable 10 min, action journalisée et signalée |
+| Alertes | échecs de connexion, vague d'inscriptions, erreurs, faux webhooks, montant différent, action sensible |
 | Webhooks | signature, horodatage, unicité, puis vérification auprès du prestataire |
 
 ## API mobile

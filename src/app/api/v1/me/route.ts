@@ -8,7 +8,7 @@ import { getTrustScore } from "@/server/services/trustscore";
 import { clearCookie } from "@/server/session";
 
 export const GET = userApi({}, async ({ user }) => {
-  const { sessionId: _s, ...me } = user;
+  const { sessionId: _s, confirmedAt: _c, ...me } = user;
   return { user: me, trustScore: await getTrustScore(user.id) };
 });
 

@@ -9,7 +9,7 @@ const SHORT_HOURS = 12;
 export type SessionUser = {
   id: string; email: string; firstName: string; lastName: string; role: Role; permissions: AdminPermission[];
   locale: Locale; emailVerifiedAt: Date | null; phone: string | null; phoneVerifiedAt: Date | null;
-  city: string | null; bio: string | null; emailNotifications: boolean; createdAt: Date; sessionId: string;
+  city: string | null; bio: string | null; emailNotifications: boolean; createdAt: Date; sessionId: string; confirmedAt: Date | null;
 };
 
 const secure = () => env().APP_URL.startsWith("https://");
@@ -34,7 +34,7 @@ export async function readSession(token: string | undefined | null): Promise<Ses
   return {
     id: u.id, email: u.email, firstName: u.firstName, lastName: u.lastName, role: u.role, permissions: u.permissions,
     locale: u.locale, emailVerifiedAt: u.emailVerifiedAt, phone: u.phone, phoneVerifiedAt: u.phoneVerifiedAt,
-    city: u.city, bio: u.bio, emailNotifications: u.emailNotifications, createdAt: u.createdAt, sessionId: s.id,
+    city: u.city, bio: u.bio, emailNotifications: u.emailNotifications, createdAt: u.createdAt, sessionId: s.id, confirmedAt: s.confirmedAt,
   };
 }
 

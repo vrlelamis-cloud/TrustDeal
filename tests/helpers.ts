@@ -34,7 +34,12 @@ export async function makeUser(over: Record<string, unknown> = {}): Promise<Acto
   const u = await db.user.create({ data: { email, passwordHash: hash, firstName: "Awa", lastName: "Fictive", termsAcceptedAt: new Date(), emailVerifiedAt: new Date(), isDemo: true, ...over } });
   return { id: u.id, email: u.email, token: await createSession(u.id, null) };
 }
-export const makeAdmin = (permissions = ALL_PERMISSIONS) => makeUser({ role: "ADMIN", permissions });
+/** Administrateur ayant déjà confirmé son mot de passe, sauf si `confirmed` vaut false. */
+export async function makeAdmin(permissions = ALL_PERMISSIONS, confirmed = true) {
+  const a = await makeUser({ role: "ADMIN", permissions });
+  if (confirmed) await db.session.updateMany({ where: { userId: a.id }, data: { confirmedAt: new Date() } });
+  return a;
+}
 
 export const deal = (over: Record<string, unknown> = {}) => ({
   name: "Téléphone de test", description: "Produit fictif pour les tests.", category: "PHONES", priceXaf: 50_000, feePayer: "BUYER",

@@ -10,7 +10,7 @@ import { Button, ButtonLink, Notice } from "./ui";
 
 const linkCls = "font-semibold text-primary-strong underline decoration-2 underline-offset-4";
 /** Laisse voir le bouclier se refermer, puis charge la page entière avec la nouvelle session. */
-const go = (to: string) => { setTimeout(() => window.location.assign(to), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 850); };
+const go = (to: string) => { setTimeout(() => window.location.assign(to), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 450); };
 
 const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(s.trim());
 const TYPOS: Record<string, string> = { "gmial.com": "gmail.com", "gmai.com": "gmail.com", "gmail.co": "gmail.com", "gmail.cm": "gmail.com", "gamil.com": "gmail.com", "gmail.con": "gmail.com", "yaho.fr": "yahoo.fr", "yahou.fr": "yahoo.fr", "yahoo.con": "yahoo.com", "hotmial.com": "hotmail.com", "hotmail.con": "hotmail.com", "outlok.com": "outlook.com" };
@@ -156,7 +156,7 @@ export function ForgotForm() {
   const [email, setEmail] = useState(""), [done, setDone] = useState("");
   const ok = isEmail(email);
   return (
-    <AuthFrame title={t("Mot de passe oublié", "Forgot password")} sub={done ? undefined : t("Entre ton email. Nous t'envoyons un lien valable 30 minutes.", "Enter your email. We will send a link valid for 30 minutes.")}
+    <AuthFrame title={t("Mot de passe oublié", "Forgot password")} sub={done ? undefined : t("Entre ton email. Nous t'envoyons un lien valable 15 minutes.", "Enter your email. We will send a link valid for 15 minutes.")}
       scene={{ left: ok || !!done, right: !!done, state: done ? "ok" : busy ? "busy" : error ? "error" : "idle", caption: done ? t("Demande envoyée", "Request sent") : t("On retrouve l'autre moitié", "Let's find the other half") }}>
       {done ? <div className="grid gap-4"><Notice tone="green" title={t("Regarde tes emails", "Check your email")}>{done}</Notice><ButtonLink href="/connexion">{t("Retour à la connexion", "Back to log in")}</ButtonLink></div> : (
         <form noValidate className="grid gap-4" onSubmit={(e) => { e.preventDefault(); void run(async (call) => setDone((await call<{ message: string }>("/auth/forgot-password", { body: { email } })).message)); }}>

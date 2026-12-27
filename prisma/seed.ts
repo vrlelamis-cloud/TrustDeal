@@ -27,7 +27,7 @@ const demoPassword = process.env.SEED_DEMO_PASSWORD || gen(), adminPassword = pr
 async function person(email: string, firstName: string, city: string, password: string, extra = {}): Promise<SessionUser> {
   const u = await db.user.create({ data: { email, firstName, lastName: "Fictif", city, passwordHash: await hashPassword(password), termsAcceptedAt: new Date(), emailVerifiedAt: new Date(), isDemo: true, emailNotifications: false, ...extra } });
   await refreshTrustScore(u.id);
-  return { ...u, sessionId: randomUUID() };
+  return { ...u, sessionId: randomUUID(), confirmedAt: null };
 }
 const image = (label: string, color: string) =>
   sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="900" height="675"><rect width="900" height="675" fill="${color}"/><rect x="300" y="190" width="300" height="230" rx="28" fill="#fff" opacity=".9"/><text x="450" y="500" font-family="sans-serif" font-size="46" font-weight="700" fill="#fff" text-anchor="middle">${label}</text><text x="450" y="560" font-family="sans-serif" font-size="30" fill="#fff" text-anchor="middle">Image fictive</text></svg>`)).png().toBuffer();

@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 
 const config: NextConfig = {
   poweredByHeader: false,
+  experimental: { authInterrupts: true }, // page 403 dédiée
+  // Repère de version, gravé à la construction : sert à proposer la mise à jour
+  env: { NEXT_PUBLIC_BUILD: process.env.VERCEL_DEPLOYMENT_ID || process.env.RENDER_GIT_COMMIT || String(Date.now()) },
   // Outils de développement que Next.js embarquerait inutilement (surtout visible sur Cloudflare)
   outputFileTracingExcludes: {
     "/*": [
@@ -10,13 +13,14 @@ const config: NextConfig = {
       "@electric-sql", "@opennextjs", "@cloudflare", "@aws-sdk", "@aws-crypto", "@smithy", "@tailwindcss", "@vitest", "@esbuild", "@rolldown", "@oxc-project", "@visx", "@radix-ui", "@ast-grep", "d3-*",
     ].map((d) => `./node_modules/${d}/**`),
   },
-  serverExternalPackages: ["sharp", "pg", "nodemailer"],
+  serverExternalPackages: ["sharp", "pg", "nodemailer", "@node-rs/argon2"],
   async headers() {
     return [{
       source: "/:path*",
       headers: [
         { key: "X-Content-Type-Options", value: "nosniff" },
         { key: "X-Frame-Options", value: "DENY" },
+        { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
         // Le lien d'invitation et les jetons d'email ne fuient pas vers un autre site
         { key: "Referrer-Policy", value: "same-origin" },
         { key: "Permissions-Policy", value: "camera=(self), geolocation=(), microphone=(), payment=()" },

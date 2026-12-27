@@ -174,7 +174,7 @@ export function PhotoPicker({ label, hint, purpose, ids, onChange, max = 5 }: { 
         {ids.map((x) => (
           <div key={x} className="pop relative aspect-square overflow-hidden rounded-2xl bg-sunken">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {previews[x] && <img src={previews[x]} alt="" className="size-full object-cover" />}
+            {<img src={previews[x] ?? `/api/v1/files/${x}`} alt="" className="size-full object-cover" />}
             <button type="button" onClick={() => onChange(ids.filter((i) => i !== x))} className="absolute top-1 right-1 grid size-9 place-items-center rounded-lg bg-navy text-white" aria-label={t("Retirer la photo", "Remove photo")}><X className="size-5" /></button>
           </div>
         ))}

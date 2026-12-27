@@ -5,7 +5,11 @@ import { useI18n } from "./i18n-provider";
 export class ApiError extends Error {
   constructor(message: string, public code: string, public fields: Record<string, string> = {}) { super(message); }
 }
-type Opts = { method?: string; body?: unknown; raw?: Blob; headers?: Record<string, string> };
+type Opts = { method?: string; body?: unknown; raw?: Blob; headers?: Record<string, string>; confirmed?: boolean };
+
+let ask: (() => Promise<boolean>) | null = null;
+export const onAskPassword = (fn: typeof ask) => { ask = fn; };
+const askPassword = async () => (ask ? ask() : false);
 
 export async function api<R = unknown>(path: string, o: Opts = {}, offline = "Connexion Internet indisponible. Vérifie ton réseau et réessaie."): Promise<R> {
   let res: Response;
@@ -17,6 +21,8 @@ export async function api<R = unknown>(path: string, o: Opts = {}, offline = "Co
     });
   } catch { throw new ApiError(offline, "OFFLINE"); }
   const data = await res.json().catch(() => null);
+  // Action sensible : on redemande le mot de passe, puis on rejoue la même demande une seule fois
+  if (data?.error?.code === "CONFIRM_PASSWORD" && !o.confirmed && (await askPassword())) return api(path, { ...o, confirmed: true }, offline);
   if (!res.ok) throw new ApiError(data?.error?.message ?? `Erreur ${res.status}`, data?.error?.code ?? "UNKNOWN", data?.error?.fields);
   return data as R;
 }

@@ -163,6 +163,7 @@ enum NotificationType {
   TRANSACTION_CANCELLED
   REFUND_CONFIRMED
   ACCOUNT
+  SECURITY_ALERT
 }
 
 enum ReportReason {
@@ -238,6 +239,8 @@ model Session {
   userAgent  String?
   expiresAt  DateTime
   lastSeenAt DateTime @default(now())
+  /// Mot de passe redemandé avant une action sensible d'administration
+  confirmedAt DateTime?
   createdAt  DateTime @default(now())
 
   @@index([userId])

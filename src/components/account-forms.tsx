@@ -12,7 +12,7 @@ import { Button, Notice } from "./ui";
 export function LogoutButton() {
   const { t } = useI18n();
   const { busy, run } = useSubmit();
-  return <Button variant="ghost" className="w-full" busy={busy} onClick={() => run(async (call) => { await call("/auth/logout", { body: {} }); window.location.assign("/connexion"); })}>{t("Se déconnecter", "Log out")}</Button>;
+  return <Button variant="ghost" className="w-full" busy={busy} onClick={() => run(async (call) => { await call("/auth/logout", { body: {} }); try { localStorage.removeItem("td_draft"); } catch { /* stockage bloqué */ } window.location.assign("/connexion"); })}>{t("Se déconnecter", "Log out")}</Button>;
 }
 export function ProfileForm({ initial }: { initial: { firstName: string; lastName: string; city: string; bio: string } }) {
   const { t } = useI18n();

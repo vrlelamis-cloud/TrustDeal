@@ -137,14 +137,14 @@
 @keyframes dock-left { from { opacity: 0; transform: translate(-46px, 12px) rotate(-22deg); } }
 @keyframes dock-right { from { opacity: 0; transform: translate(46px, -12px) rotate(22deg); } }
 
-.enter { animation: enter 0.34s var(--settle) backwards; }
-.pop { animation: pop 0.38s var(--snap) backwards; }
+.enter { animation: enter 0.24s var(--settle) backwards; }
+.pop { animation: pop 0.28s var(--snap) backwards; }
 .shake { animation: shake 0.4s ease-out; }
 .draw { stroke-dasharray: 1 2; animation: draw 0.4s 0.12s ease-out backwards; }
 .grow-x { transform-origin: left; animation: grow-x 0.8s 0.15s var(--settle) backwards; }
 .grow-y { transform-origin: top; animation: grow-y 0.35s ease-out backwards; }
 .from-start { animation: from-start 1s 0.2s var(--settle) backwards; }
-.digit { display: inline-block; animation: digit 0.5s var(--settle) backwards; }
+.digit { display: inline-block; animation: digit 0.4s var(--settle) backwards; }
 .beat { animation: beat 1.8s ease-in-out infinite; }
 .bell { transform-origin: top center; animation: ring-bell 0.7s 0.6s ease-in-out; }
 .ripple { opacity: 0; animation: ripple 1s ease-out 2; }
@@ -181,6 +181,9 @@
 
 /* Changement de thème : le nouveau fond s'ouvre depuis le bouton */
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+/* Plus un écran est vu, moins il bouge : les arrivées s'arrêtent, les réponses aux gestes restent. */
+.calm :is(.enter, .digit, .count, .grow-x, .grow-y, .from-start, .ring-fill, .bell) { animation: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

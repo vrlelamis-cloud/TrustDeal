@@ -1,12 +1,14 @@
 import { SplashRedirect } from "@/components/splash-redirect";
 import { Tilt } from "@/components/tilt";
+import { redirect } from "next/navigation";
 import { Rosette, TrustShield } from "@/components/trust-shield";
 import { currentUser, i18n } from "@/server/page";
 
 export default async function Splash() {
   const user = await currentUser();
   const { t } = await i18n();
-  const to = user ? "/accueil" : "/bienvenue";
+  if (user) redirect("/accueil");
+  const to = "/bienvenue";
   return (
     <main className="scene grid min-h-dvh place-content-center justify-items-center px-6 text-center">
       <Rosette className="top-1/2 left-1/2 -mt-72 -ml-72 size-144" />

@@ -1,6 +1,7 @@
 import type { PaymentKind, PaymentMethod } from "@/generated/prisma/enums";
 import { db, isUniqueViolation } from "@/lib/db";
 import { AppError, conflict, notFound } from "@/lib/errors";
+import { raise, watch } from "../alerts";
 import { audit } from "../audit";
 import { notify } from "../notify";
 import { getProvider } from "../payments";
@@ -82,6 +83,7 @@ export async function syncPayment(paymentId: string) {
   if (op.status === "CONFIRMED" && (op.amountXaf !== p.amountXaf || op.currency !== p.currency)) {
     await audit({ action: "payment.amount_mismatch", actorType: "PROVIDER", targetType: "Payment", targetId: p.id, metadata: { attendu: p.amountXaf, recu: op.amountXaf, devise: op.currency } });
     console.error("[paiement] montant différent de celui attendu", p.id);
+    await raise("payment_mismatch", { attendu: p.amountXaf, recu: op.amountXaf });
     return;
   }
 
@@ -159,7 +161,8 @@ export async function requestOutflow(transactionId: string, kind: Exclude<Paymen
 export async function handleWebhook(providerName: string, raw: string, headers: Headers) {
   let provider;
   try { provider = getProvider(providerName); } catch { throw notFound(); }
-  const ev = provider.verifyWebhook(raw, headers);
+  let ev;
+  try { ev = provider.verifyWebhook(raw, headers); } catch (e) { await watch("webhook_forged", 3, 600, provider.name); throw e; }
   const p = await db.payment.findUnique({ where: { provider_providerRef: { provider: provider.name, providerRef: ev.providerRef } } });
   if (!p) throw notFound();
   const seen = await db.paymentEvent.findUnique({ where: { provider_providerEventId: { provider: provider.name, providerEventId: ev.eventId } } });

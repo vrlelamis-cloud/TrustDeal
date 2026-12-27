@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { notFound, redirect } from "next/navigation";
+import { forbidden, notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import type { AdminPermission } from "@/generated/prisma/enums";
 import { AppError } from "@/lib/errors";
@@ -22,7 +22,7 @@ export async function requireUser(next?: string) {
 /** Contrôle fait sur le serveur, page par page : masquer un lien ne protège rien. */
 export async function requireAdmin(permission?: AdminPermission) {
   const user = await requireUser();
-  if (user.role !== "ADMIN" || (permission && !user.permissions.includes(permission))) notFound();
+  if (user.role !== "ADMIN" || (permission && !user.permissions.includes(permission))) forbidden();
   return user;
 }
 export async function load<R>(p: Promise<R>): Promise<R> {

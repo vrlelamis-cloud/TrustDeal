@@ -5,7 +5,8 @@ import { env } from "@/lib/env";
 import { AppError, conflict, notFound } from "@/lib/errors";
 import type { registerSchema } from "@/lib/validation";
 import { audit } from "../audit";
-import { fakeVerify, hashPassword, hmac, otpCode, randomToken, sha256, verifyPassword } from "../crypto";
+import { watch } from "../alerts";
+import { fakeVerify, hashPassword, needsRehash, hmac, otpCode, randomToken, sha256, verifyPassword } from "../crypto";
 import { sendEmail, sendSms, smsAvailable } from "../notify/outbox";
 import { clearLimit, enforce, hit, tooMany, type Limit } from "../rate-limit";
 import { createSession, type SessionUser } from "../session";
@@ -19,7 +20,9 @@ const OTP_SEND: Limit = { name: "otp-send", max: 3, windowSec: 900 };
 const VERIFY_SEND: Limit = { name: "verify-send", max: 5, windowSec: 3600 };
 
 const badLogin = () => new AppError(401, "BAD_CREDENTIALS", "Email ou mot de passe incorrect.", "Wrong email or password.");
-const badToken = () => new AppError(400, "BAD_TOKEN", "Ce lien a expiré ou a déjà servi. Demandes-en un nouveau.", "This link has expired or was already used. Request a new one.");
+const badToken = (used = false) => used
+  ? new AppError(400, "BAD_TOKEN", "Ce lien a déjà servi. Demandes-en un nouveau.", "This link was already used. Request a new one.")
+  : new AppError(400, "BAD_TOKEN", "Ce lien a expiré. Demandes-en un nouveau.", "This link has expired. Request a new one.");
 const badCode = () => new AppError(400, "BAD_CODE", "Code incorrect ou expiré.", "Wrong or expired code.");
 const suspended = () => new AppError(403, "SUSPENDED", "Ce compte est suspendu. Contacte l'assistance TrustDeal.", "This account is suspended. Contact TrustDeal support.");
 
@@ -36,7 +39,7 @@ async function consume(tx: Tx, token: string, purpose: TokenPurpose) {
   const row = await tx.authToken.findUnique({ where: { tokenHash: sha256(token) }, include: { user: true } });
   if (!row || row.purpose !== purpose || row.user.status !== "ACTIVE") throw badToken();
   const { count } = await tx.authToken.updateMany({ where: { id: row.id, usedAt: null, expiresAt: { gt: new Date() } }, data: { usedAt: new Date() } });
-  if (count !== 1) throw badToken();
+  if (count !== 1) throw badToken(!!row.usedAt);
   return row.user;
 }
 
@@ -70,6 +73,7 @@ export async function register(input: z.infer<typeof registerSchema>, meta: { ip
     throw e;
   }
   await audit({ action: "auth.registered", actorId: user.id, ipHash: meta.ipHash });
+  await watch("signup_wave", 100, 3600, "all");
   await sendVerification(user);
   await refreshTrustScore(user.id);
   return { user, token: await createSession(user.id, meta.userAgent) };
@@ -83,13 +87,15 @@ export async function login(email: string, password: string, meta: { ipHash: str
     throw tooMany();
   }
   const user = await db.user.findUnique({ where: { email } });
-  if (!user || user.status === "DELETED") { await fakeVerify(password); throw badLogin(); }
+  if (!user || user.status === "DELETED") { await fakeVerify(password); await watch("login_burst", 30, 600, `ip:${meta.ipHash}`); throw badLogin(); }
   if (!(await verifyPassword(password, user.passwordHash))) {
     await audit({ action: "auth.login_failed", actorId: user.id, ipHash: meta.ipHash });
+    await watch("login_burst", 5, 120, user.id);
     throw badLogin();
   }
   if (user.status === "SUSPENDED") throw suspended();
   await clearLimit(LOGIN, email);
+  if (needsRehash(user.passwordHash)) await db.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(password) } });
   await audit({ action: "auth.login", actorId: user.id, ipHash: meta.ipHash });
   return { user, token: await createSession(user.id, meta.userAgent, meta.remember) };
 }
@@ -105,12 +111,12 @@ export async function forgotPassword(email: string, ipHash: string) {
   if ((await hit(RESET, email)) > RESET.max) return;
   const user = await db.user.findUnique({ where: { email } });
   if (!user || user.status !== "ACTIVE") return;
-  const token = await issueToken(user.id, "PASSWORD_RESET", 30);
+  const token = await issueToken(user.id, "PASSWORD_RESET", 15);
   const en = user.locale === "EN";
   await sendEmail({
     userId: user.id, to: user.email, link: `${env().APP_URL}/reinitialisation?token=${token}`,
     subject: en ? "Choose a new password" : "Choisis un nouveau mot de passe",
-    body: en ? "Open this link within 30 minutes. If you did not ask for it, ignore this message." : "Ouvre ce lien dans les 30 minutes. Si tu n'as rien demandé, ignore ce message.",
+    body: en ? "Open this link within 15 minutes. If you did not ask for it, ignore this message." : "Ouvre ce lien dans les 15 minutes. Si tu n'as rien demandé, ignore ce message.",
   });
   await audit({ action: "auth.reset_requested", actorId: user.id, ipHash });
 }
@@ -148,6 +154,16 @@ export async function changePassword(user: SessionUser, current: string, next: s
   await db.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(next) } });
   await db.session.deleteMany({ where: { userId: user.id, id: { not: user.sessionId } } });
   await audit({ action: "auth.password_changed", actorId: user.id });
+}
+
+/** Redemande le mot de passe avant une action sensible. Valable 10 minutes, pour cette session seulement. */
+export async function confirmPassword(user: SessionUser, password: string, ipHash: string) {
+  await enforce({ name: "pwd-confirm", max: 6, windowSec: 900 }, user.id);
+  const row = await db.user.findUniqueOrThrow({ where: { id: user.id }, select: { passwordHash: true } });
+  if (!(await verifyPassword(password, row.passwordHash)))
+    throw new AppError(400, "BAD_PASSWORD", "Mot de passe incorrect.", "Wrong password.", { password: "Mot de passe incorrect." });
+  await db.session.update({ where: { id: user.sessionId }, data: { confirmedAt: new Date() } });
+  await audit({ action: "auth.confirmed", actorId: user.id, ipHash });
 }
 
 /* ---------- Téléphone (code à usage unique) ---------- */

@@ -5,11 +5,12 @@
   "type": "module",
   "dependencies": {
     "@fontsource-variable/ibm-plex-sans": "^6.0.1",
+    "@node-rs/argon2": "^2.2.2",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "lucide-react": "^1.96.0",
     "next": "^16.5.3",
-    "nodemailer": "^11.4.0",
+    "nodemailer": "^11.4.1",
     "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -58,6 +59,8 @@
     "cf:preview": "wrangler dev",
     "cf:build:demo": "npm run db:generate && npm run db:migrate && npm run db:seed && npm run cf:build",
     "cf:deploy": "opennextjs-cloudflare deploy",
-    "vercel-build": "node scripts/vercel-build.mjs"
+    "vercel-build": "node scripts/vercel-build.mjs",
+    "secrets": "node scripts/check-secrets.mjs --all",
+    "hooks": "git config core.hooksPath .githooks"
   }
 }

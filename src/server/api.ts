@@ -3,6 +3,7 @@ import type { AdminPermission } from "@/generated/prisma/enums";
 import { env } from "@/lib/env";
 import { AppError, forbidden, notFound, unauthorized } from "@/lib/errors";
 import { LANG_COOKIE, makeT, toLang, type Lang, type T } from "@/lib/i18n";
+import { raise, watch } from "./alerts";
 import { hmac } from "./crypto";
 import { enforce, type Limit } from "./rate-limit";
 import { cookieName, readSession, type SessionUser } from "./session";
@@ -12,7 +13,9 @@ type Ctx<B, U> = {
   lang: Lang; t: T; ip: string; ipHash: string; isMobileClient: boolean;
 };
 type Options<B> = {
-  auth?: boolean; permission?: AdminPermission; body?: ZodType<B>;
+  auth?: boolean; permission?: AdminPermission;
+  /** Action sensible : le mot de passe doit avoir été redemandé il y a moins de 10 minutes. */
+  confirm?: boolean; body?: ZodType<B>;
   limit?: Limit & { by?: "ip" | "user" }; csrf?: false; maxBytes?: number;
 };
 type RouteCtx = { params: Promise<Record<string, string | string[] | undefined>> };
@@ -80,6 +83,9 @@ function wrap<B, U>(opts: Options<B>, handler: (c: Ctx<B, U>) => Promise<unknown
       if (opts.auth && !user) throw unauthorized();
       if (opts.permission && (user?.role !== "ADMIN" || !user.permissions.includes(opts.permission))) throw forbidden();
 
+      if (opts.confirm && !(user?.confirmedAt && Date.now() - user.confirmedAt.getTime() < 600_000))
+        throw new AppError(403, "CONFIRM_PASSWORD", "Entre ton mot de passe pour confirmer cette action.", "Enter your password to confirm this action.");
+
       const ip = clientIp(req);
       if (opts.limit) await enforce(opts.limit, opts.limit.by === "user" && user ? user.id : ip);
 
@@ -109,10 +115,12 @@ function wrap<B, U>(opts: Options<B>, handler: (c: Ctx<B, U>) => Promise<unknown
         req, user: user as U, body, params, query: new URL(req.url).searchParams, lang, t: makeT(lang),
         ip, ipHash: hmac(`ip:${ip}`).slice(0, 24), isMobileClient: req.headers.get("x-client") === "mobile",
       });
+      if (opts.confirm) await raise("admin_sensitive", { action: new URL(req.url).pathname.replace(/[0-9a-f-]{36}/, "…") });
       return result instanceof Response ? result : json(result ?? { ok: true });
     } catch (e) {
       if (e instanceof AppError) return json({ error: { code: e.code, message: e.text(lang), fields: e.fields } }, { status: e.status });
       console.error("[api]", req.method, new URL(req.url).pathname, e);
+      await watch("server_errors", 10, 600, "all");
       return json({ error: { code: "INTERNAL", message: makeT(lang)("Un problème est survenu chez nous. Réessaie dans un instant.", "Something went wrong on our side. Try again shortly.") } }, { status: 500 });
     }
   };

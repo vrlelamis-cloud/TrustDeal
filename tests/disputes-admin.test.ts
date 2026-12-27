@@ -88,6 +88,7 @@ describe("litige", () => {
     const t = await shipped();
     const { data } = await complain(t, t.buyer);
     await db.user.update({ where: { id: t.seller.id }, data: { role: "ADMIN", permissions: ["DISPUTES_MANAGE"] } });
+    await db.session.updateMany({ where: { userId: t.seller.id }, data: { confirmedAt: new Date() } });
     expect((await call(adminResolve.POST, { as: t.seller, params: { id: data.id }, body: { outcome: "RELEASE_SELLER", reason: "Je me donne raison." } })).status).toBe(409);
   });
 });

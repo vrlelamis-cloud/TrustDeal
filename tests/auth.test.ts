@@ -28,7 +28,7 @@ describe("inscription", () => {
     expect(r.headers.get("set-cookie")).toMatch(/HttpOnly; SameSite=Lax/);
     expect(r.data.token).toBeUndefined();
     const u = await db.user.findUniqueOrThrow({ where: { email: a.email } });
-    expect(u.passwordHash).toMatch(/^scrypt\$/);
+    expect(u.passwordHash).toMatch(/^\$argon2id\$/);
     expect(u.role).toBe("USER");
     expect(u.emailVerifiedAt).toBeNull();
   });

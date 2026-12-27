@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { after } from "next/server";
 import { LinkIcon, Plus, ScrollText } from "lucide-react";
 import { DealItem } from "@/components/deal";
 import { ThemeToggle } from "@/components/prefs";
@@ -6,6 +7,7 @@ import { Count, Rolling, Rosette } from "@/components/trust-shield";
 import { ButtonLink, Card, Empty, Notice } from "@/components/ui";
 import { formatXaf } from "@/lib/format";
 import { i18n, requireUser } from "@/server/page";
+import { maintenanceIfDue } from "@/server/services/misc";
 import { dashboard } from "@/server/services/transactions";
 
 export const metadata = { title: "Accueil" };
@@ -13,6 +15,7 @@ export default async function Page() {
   const user = await requireUser();
   const { t, lang } = await i18n();
   const d = await dashboard(user);
+  after(maintenanceIfDue);
   const stats = [
     { n: d.all, label: t("Mes transactions", "My deals"), href: "/transactions" },
     { n: d.open, label: t("En cours", "In progress"), href: "/transactions?filtre=open" },

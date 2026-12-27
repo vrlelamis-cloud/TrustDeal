@@ -16,6 +16,7 @@ const TEXT: Record<NotificationType, (p: string) => { fr: [string, string]; en: 
   TRANSACTION_COMPLETED: (p) => ({ fr: ["Transaction terminée", `La transaction « ${p} » est terminée.`], en: ["Deal completed", `The deal “${p}” is complete.`] }),
   TRANSACTION_CANCELLED: (p) => ({ fr: ["Transaction annulée", `La transaction « ${p} » a été annulée.`], en: ["Deal cancelled", `The deal “${p}” was cancelled.`] }),
   REFUND_CONFIRMED: (p) => ({ fr: ["Remboursement confirmé", `Le remboursement de « ${p} » est confirmé.`], en: ["Refund confirmed", `The refund for “${p}” is confirmed.`] }),
+  SECURITY_ALERT: (p) => ({ fr: ["Alerte de sécurité", `${p}. Ouvre l'administration pour vérifier.`], en: ["Security alert", `${p}. Open the administration to check.`] }),
   ACCOUNT: (p) => ({ fr: ["Ton compte", p], en: ["Your account", p] }),
 };
 

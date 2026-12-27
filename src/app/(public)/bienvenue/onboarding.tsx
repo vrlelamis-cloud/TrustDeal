@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useI18n } from "@/components/i18n-provider";
@@ -38,6 +39,7 @@ export function Onboarding() {
         <div className="grid gap-3">
           <Button onClick={() => leave("/inscription")}>{t("Créer mon compte", "Create my account")}</Button>
           <Button variant="ghost" onClick={() => leave("/connexion")}>{t("J'ai déjà un compte", "I already have an account")}</Button>
+          <Link href="/aide" className="inline-flex min-h-11 items-center justify-center font-semibold text-primary-strong underline underline-offset-4">{t("Questions fréquentes", "Common questions")}</Link>
         </div>
       )}
     </div>

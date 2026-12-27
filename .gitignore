@@ -2,6 +2,10 @@ node_modules
 .next
 .env
 .env.*
+*.pem
+*.key
+*dump*.sql
+*.dump
 !.env.example
 src/generated
 next-env.d.ts

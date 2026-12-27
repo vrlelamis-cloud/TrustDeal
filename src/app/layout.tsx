@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { DemoBanner } from "@/components/demo-banner";
 import { LangProvider } from "@/components/i18n-provider";
-import { RegisterSw } from "@/components/register-sw";
+import { AppStatus } from "@/components/app-status";
 import { THEME_COOKIE } from "@/lib/i18n";
 import { env, isDemoMode } from "@/lib/env";
 import { getLang } from "@/server/page";
@@ -15,6 +15,8 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(env().APP_URL),
     title: { default: "TrustDeal", template: "%s | TrustDeal" },
     description: "Achète en confiance, vends en toute sécurité.",
+    robots: isDemoMode() ? { index: false, follow: false } : undefined, // une démo ne doit pas passer pour le vrai service
+    openGraph: { siteName: "TrustDeal", title: "TrustDeal", description: "Achète en confiance, vends en toute sécurité.", images: ["/icon-512.png"], locale: "fr_FR", type: "website" },
     icons: { icon: "/icon.svg", apple: "/icon-192.png" },
   };
 }
@@ -30,13 +32,13 @@ export async function generateViewport(): Promise<Viewport> {
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const lang = await getLang();
   return (
-    <html lang={lang} className={`${plex.variable} ${await savedTheme()}`}>
+    <html lang={lang} className={`${plex.variable} ${await savedTheme()} ${(await cookies()).has("td_calm") ? "calm" : ""}`}>
       <body>
         <LangProvider lang={lang}>
           <a href="#contenu" className="skip">{lang === "en" ? "Skip to content" : "Aller au contenu"}</a>
           {isDemoMode() && <DemoBanner />}
           {children}
-          <RegisterSw />
+          <AppStatus />
         </LangProvider>
       </body>
     </html>

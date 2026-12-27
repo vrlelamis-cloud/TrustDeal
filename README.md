@@ -39,6 +39,8 @@ Avec un compte neuf, le lien de confirmation se lit dans **Profil > Mes emails e
 createdb trustdeal_test     # la base est VIDÉE à chaque lancement ; son nom doit contenir « test »
 TEST_DATABASE_URL=postgresql://… npm test
 npm run typecheck
+npm run secrets             # cherche un secret dans le code et l'historique
+npm run hooks               # une fois : bloque un secret avant chaque enregistrement
 ```
 
 Les tests appellent les vraies routes de l'API sur une vraie base PostgreSQL : inscription, connexion, création, invitation (expirée, révoquée, prise par deux acheteurs à la fois), commission, paiement simulé, doubles paiements, webhooks dupliqués ou falsifiés, montants invalides, transitions interdites, livraison, litiges, droits d'accès.
@@ -62,6 +64,8 @@ Les tests appellent les vraies routes de l'API sur une vraie base PostgreSQL : i
 - **Compte de versement du vendeur** : à enregistrer chez le futur prestataire, l'application ne le demande pas encore.
 - **Photos dans PostgreSQL** : pratique pour une démo. Prévoir un stockage objet privé au-delà de quelques milliers de ventes (`src/server/files.ts`).
 - **Double authentification des administrateurs** : absente. À ajouter avant tout lancement réel.
+- **CAPTCHA** : absent, il faut un compte chez un fournisseur.
+- **Sauvegarde automatique de la base** : à activer chez l'hébergeur avant tout lancement réel.
 - **Audit de sécurité externe** : non réalisé.
 
 ## Documentation
@@ -71,4 +75,6 @@ Les tests appellent les vraies routes de l'API sur une vraie base PostgreSQL : i
 - [Déploiement sur Vercel](docs/VERCEL.md)
 - [Déploiement sur Cloudflare](docs/CLOUDFLARE.md)
 - [Déploiement sur Render ou ailleurs](docs/DEPLOIEMENT.md)
+- [Rapport de sécurité](docs/SECURITE.md)
+- [Revenir en arrière après une panne](docs/RETOUR-ARRIERE.md)
 - [Points juridiques à valider](docs/JURIDIQUE.md)

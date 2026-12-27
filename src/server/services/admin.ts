@@ -30,7 +30,7 @@ export async function stats() {
   };
 }
 
-const TAKE = 30;
+const TAKE = 20;
 const paged = async <R>(page: number, rows: (skip: number, take: number) => Promise<R[]>, count: () => Promise<number>) => {
   const [items, total] = await Promise.all([rows((page - 1) * TAKE, TAKE), count()]);
   return { items, total, page, pages: Math.max(1, Math.ceil(total / TAKE)) };
@@ -70,7 +70,7 @@ export const listAudit = (page: number) =>
 export const listAdminActions = (targetType?: string, targetId?: string) =>
   db.adminAction.findMany({ where: { targetType, targetId }, orderBy: { createdAt: "desc" }, take: 50, include: { admin: { select: { firstName: true, lastName: true } } } });
 export const pendingIdentities = () =>
-  db.userVerification.findMany({ where: { type: "IDENTITY", status: "PENDING" }, orderBy: { createdAt: "asc" }, include: { user: { select: { firstName: true, lastName: true, email: true } } } });
+  db.userVerification.findMany({ where: { type: "IDENTITY", status: "PENDING" }, orderBy: { createdAt: "asc" }, take: 50, include: { user: { select: { firstName: true, lastName: true, email: true } } } });
 
 export async function setSuspended(admin: SessionUser, userId: string, suspend: boolean, reason: string) {
   await db.$transaction(async (tx) => {

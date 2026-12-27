@@ -5,68 +5,110 @@ import { useEffect, useRef, useState } from "react";
 import type { DeliveryMethod, DisputeReason, FeePayer, PaymentMethod, ProductCategory } from "@/generated/prisma/enums";
 import { formatXaf } from "@/lib/format";
 import { CATEGORY, DELIVERY, METHOD, pick, REASON } from "@/lib/labels";
-import { computeBreakdown } from "@/lib/money";
-import { useSubmit } from "./api-client";
+import { computeBreakdown, MIN_PRICE_XAF } from "@/lib/money";
+import { ApiError, useSubmit } from "./api-client";
 import { Breakdown } from "./deal";
 import { Area, Check, Choices, Field, FormError, PhotoPicker, Select } from "./form";
 import { useI18n } from "./i18n-provider";
 import { Button, buttonClass, Card, Notice } from "./ui";
 
 const entries = <K extends string>(l: Record<K, readonly [string, string]>, lang: "fr" | "en") => (Object.keys(l) as K[]).map((k) => [k, pick(l[k], lang)] as [K, string]);
-const digits = (s: string) => s.replace(/\D/g, "").slice(0, 9);
+/** Accepte « 50 000 FCFA », « 50.000 » ou « 50k » ; garde un nombre propre. */
+const digits = (s: string) => (/\d\s*k\s*$/i.test(s) ? `${s.replace(/\D/g, "")}000` : s.replace(/\D/g, "")).slice(0, 9);
 const spaced = (s: string) => s.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+
+const BLANK = { name: "", description: "", category: "" as ProductCategory | "", price: "", delivery: "", photoIds: [] as string[], deliveryCity: "", deliveryMethod: "" as DeliveryMethod | "", receiptConditions: "", invitedEmail: "" };
+/** Champs du serveur visibles à chaque étape : une erreur ramène au bon écran. */
+const STEP_FIELDS = [["name", "description", "category", "photoIds"], ["priceXaf", "deliveryFeeXaf", "feePayer"], ["sellerCity", "deliveryCity", "deliveryMethod", "receiptConditions", "invitedEmail"]];
+const DRAFT = "td_draft";
 
 export function CreateDeal({ commissionBps, defaultFeePayer, city }: { commissionBps: number; defaultFeePayer: FeePayer; city: string }) {
   const { t, lang } = useI18n();
   const router = useRouter();
   const { busy, error, fields, run, touch } = useSubmit();
-  const [v, set] = useState({ name: "", description: "", category: "" as ProductCategory | "", price: "", delivery: "", feePayer: defaultFeePayer, photoIds: [] as string[], sellerCity: city, deliveryCity: "", deliveryMethod: "" as DeliveryMethod | "", receiptConditions: "", invitedEmail: "" });
-  const up = (p: Partial<typeof v>) => { set((o) => ({ ...o, ...p })); touch(...Object.keys(p).map((k) => (k === "price" ? "priceXaf" : k === "delivery" ? "deliveryFeeXaf" : k))); };
-  const txt = (k: "name" | "description" | "sellerCity" | "deliveryCity" | "receiptConditions" | "invitedEmail") => ({ value: v[k], error: fields[k], onChange: (e: { target: { value: string } }) => up({ [k]: e.target.value }) });
+  const [step, setStep] = useState(0), [local, setLocal] = useState<Record<string, string>>({}), [restored, setRestored] = useState(false);
+  const [v, set] = useState({ ...BLANK, feePayer: defaultFeePayer, sellerCity: city });
+  const top = useRef<HTMLDivElement>(null);
+  // Brouillon gardé sur l'appareil : une coupure ou un retour arrière ne fait rien perdre
+  useEffect(() => { try { const d = JSON.parse(localStorage.getItem(DRAFT) ?? "null"); if (d?.name) { set((o) => ({ ...o, ...d })); setRestored(true); } } catch { /* stockage bloqué */ } }, []);
+  useEffect(() => { try { if (v.name) localStorage.setItem(DRAFT, JSON.stringify(v)); } catch { /* stockage bloqué */ } }, [v]);
+  const reset = () => { try { localStorage.removeItem(DRAFT); } catch { /* stockage bloqué */ } set({ ...BLANK, feePayer: defaultFeePayer, sellerCity: city }); setRestored(false); go(0); };
+  const go = (n: number) => { setStep(n); setLocal({}); top.current?.scrollIntoView({ block: "start" }); };
+  useEffect(() => { const k = Object.keys(error?.fields ?? {}); if (k.length) { const n = STEP_FIELDS.findIndex((f) => k.some((x) => f.includes(x))); if (n >= 0) setStep(n); } }, [error]);
+
+  const wrong = { ...local, ...fields };
+  const up = (p: Partial<typeof v>) => {
+    set((o) => ({ ...o, ...p }));
+    const keys = Object.keys(p).map((k) => (k === "price" ? "priceXaf" : k === "delivery" ? "deliveryFeeXaf" : k));
+    touch(...keys); setLocal((l) => Object.fromEntries(Object.entries(l).filter(([k]) => !keys.includes(k))));
+  };
+  const txt = (k: "name" | "description" | "sellerCity" | "deliveryCity" | "receiptConditions" | "invitedEmail") => ({ value: v[k], error: wrong[k], onChange: (e: { target: { value: string } }) => up({ [k]: e.target.value }) });
   let quote = null;
   try { quote = computeBreakdown({ priceXaf: Number(v.price), deliveryFeeXaf: Number(v.delivery || 0), commissionBps, feePayer: v.feePayer }); } catch { /* prix pas encore valide */ }
-  const form = useRef<HTMLFormElement>(null);
-  const attempt = useRef(0);
-  useEffect(() => { if (error && attempt.current) { attempt.current = 0; form.current?.querySelector<HTMLElement>('[aria-invalid="true"], [role="alert"]')?.scrollIntoView({ block: "center" }); } }, [error]);
+
+  /** Contrôle rapide pour avancer. Le serveur revérifie tout à la fin. */
+  const missing = () => {
+    const m: Record<string, string> = {};
+    const min = (k: "name" | "description" | "sellerCity" | "deliveryCity" | "receiptConditions", n: number) => { if (v[k].trim().length < n) m[k] = t(`Écris au moins ${n} caractères`, `Write at least ${n} characters`); };
+    if (step === 0) { min("name", 3); min("description", 10); if (!v.category) m.category = t("Choisis une catégorie", "Choose a category"); }
+    if (step === 1 && !quote) m.priceXaf = t("Entre un prix valide, à partir de", "Enter a valid price, from") + ` ${formatXaf(MIN_PRICE_XAF, lang)}`;
+    return m;
+  };
+  const steps = [t("Le produit", "The item"), t("Le prix", "The price"), t("La livraison", "Delivery")];
   return (
-    <form ref={form} noValidate className="grid gap-5" onSubmit={(e) => {
-      e.preventDefault(); attempt.current = 1;
-      void run(async (call) => {
-        const r = await call<{ id: string }>("/transactions", { body: {
-          name: v.name, description: v.description, category: v.category || undefined, priceXaf: v.price ? Number(v.price) : undefined, deliveryFeeXaf: Number(v.delivery || 0), feePayer: v.feePayer,
-          photoIds: v.photoIds, sellerCity: v.sellerCity, deliveryCity: v.deliveryCity, deliveryMethod: v.deliveryMethod || undefined, receiptConditions: v.receiptConditions, invitedEmail: v.invitedEmail.trim() || undefined,
-        } });
-        router.push(`/transactions/${r.id}?nouveau=1`); router.refresh();
-      });
-    }}>
-      <Card className="grid gap-4">
-        <h2 className="text-xl">{t("Le produit", "The item")}</h2>
-        <PhotoPicker label="Photos" purpose="PRODUCT_PHOTO" ids={v.photoIds} onChange={(photoIds) => up({ photoIds })} hint={t("Jusqu'à 5 photos réelles du produit.", "Up to 5 real photos of the item.")} />
-        <Field label={t("Nom du produit", "Item name")} placeholder={t("Ex. iPhone 12, 128 Go, noir", "E.g. iPhone 12, 128 GB, black")} maxLength={100} {...txt("name")} />
-        <Select label={t("Catégorie", "Category")} value={v.category} error={fields.category} options={entries(CATEGORY, lang)} onChange={(e) => up({ category: e.target.value as ProductCategory })} />
-        <Area label="Description" maxLength={2000} hint={t("Dis l'état réel, les défauts et ce qui est inclus.", "State the real condition, any defects and what is included.")} {...txt("description")} />
-      </Card>
-      <Card className="grid gap-4">
-        <h2 className="text-xl">{t("Le prix", "The price")}</h2>
-        <Field label={t("Prix du produit", "Item price")} inputMode="numeric" suffix="FCFA" value={spaced(v.price)} error={fields.priceXaf} onChange={(e) => up({ price: digits(e.target.value) })} />
-        <Field label={t("Frais de livraison (facultatif)", "Delivery fee (optional)")} inputMode="numeric" suffix="FCFA" value={spaced(v.delivery)} error={fields.deliveryFeeXaf} onChange={(e) => up({ delivery: digits(e.target.value) })} />
-        <Choices<FeePayer> legend={t("Qui paie la commission ?", "Who pays the fee?")} value={v.feePayer} onChange={(feePayer) => up({ feePayer })} error={fields.feePayer}
-          options={[{ value: "BUYER", label: t("L'acheteur", "The buyer") }, { value: "SELLER", label: t("Moi, le vendeur", "Me, the seller") }, { value: "SPLIT", label: t("Moitié-moitié", "Half each") }]} />
-        {quote && <div className="rounded-2xl bg-sunken px-4 py-1"><Breakdown a={{ ...quote, feePayer: v.feePayer }} lang={lang} t={t} view="ALL" /></div>}
-      </Card>
-      <Card className="grid gap-4">
-        <h2 className="text-xl">{t("La livraison", "Delivery")}</h2>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={t("Ta ville", "Your city")} placeholder="Yaoundé" {...txt("sellerCity")} />
-          <Field label={t("Ville de livraison", "Delivery city")} placeholder="Douala" {...txt("deliveryCity")} />
-        </div>
-        <Select label={t("Mode de livraison", "Delivery method")} value={v.deliveryMethod} error={fields.deliveryMethod} options={entries(DELIVERY, lang)} onChange={(e) => up({ deliveryMethod: e.target.value as DeliveryMethod })} />
-        <Area label={t("Conditions de réception", "Conditions on delivery")} hint={t("Ce que l'acheteur doit vérifier avant de confirmer.", "What the buyer must check before confirming.")} placeholder={t("Ex. vérifier que l'écran s'allume et que le chargeur est présent.", "E.g. check the screen turns on and the charger is included.")} maxLength={1000} {...txt("receiptConditions")} />
-      </Card>
-      <Card><Field label={t("Email de l'acheteur (facultatif)", "Buyer's email (optional)")} type="email" autoCapitalize="none" hint={t("Sinon, tu partageras le lien toi-même.", "Otherwise, you will share the link yourself.")} {...txt("invitedEmail")} /></Card>
-      <FormError error={error} />
-      <Button busy={busy}>{t("Créer la transaction", "Create the deal")}</Button>
-    </form>
+    <div ref={top} className="scroll-mt-4">
+      <ol className="mb-5 grid grid-cols-3 gap-2">
+        {steps.map((label, k) => (
+          <li key={label}><button type="button" disabled={k > step} onClick={() => go(k)} aria-current={k === step ? "step" : undefined} className={`grid min-h-12 w-full content-center gap-1.5 text-left text-[0.95rem] font-semibold ${k <= step ? "text-ink" : "text-soft"}`}>
+            <span className="h-1.5 overflow-hidden rounded-full bg-line"><span className={`block h-full origin-left rounded-full bg-primary transition-transform duration-300 ease-settle ${k <= step ? "" : "scale-x-0"}`} /></span>{label}
+          </button></li>
+        ))}
+      </ol>
+      {restored && step === 0 && <div className="mb-4"><Notice title={t("Ton brouillon est là", "Your draft is here")}><button type="button" onClick={reset} className="min-h-11 font-semibold underline underline-offset-4">{t("Recommencer à zéro", "Start over")}</button></Notice></div>}
+      <form noValidate className="grid gap-5" onSubmit={(e) => {
+        e.preventDefault();
+        const m = missing();
+        if (Object.keys(m).length) { setLocal(m); return; }
+        if (step < 2) return go(step + 1);
+        void run(async (call) => {
+          const r = await call<{ id: string }>("/transactions", { body: {
+            name: v.name, description: v.description, category: v.category || undefined, priceXaf: v.price ? Number(v.price) : undefined, deliveryFeeXaf: Number(v.delivery || 0), feePayer: v.feePayer,
+            photoIds: v.photoIds, sellerCity: v.sellerCity, deliveryCity: v.deliveryCity, deliveryMethod: v.deliveryMethod || undefined, receiptConditions: v.receiptConditions, invitedEmail: v.invitedEmail.trim() || undefined,
+          } });
+          try { localStorage.removeItem(DRAFT); } catch { /* stockage bloqué */ }
+          router.push(`/transactions/${r.id}?nouveau=1`); router.refresh();
+        });
+      }}>
+        <Card key={step} className="enter grid gap-4">
+          <h2 className="text-xl">{steps[step]}</h2>
+          {step === 0 && <>
+            <PhotoPicker label="Photos" purpose="PRODUCT_PHOTO" ids={v.photoIds} onChange={(photoIds) => up({ photoIds })} hint={t("Jusqu'à 5 photos réelles du produit.", "Up to 5 real photos of the item.")} />
+            <Field label={t("Nom du produit", "Item name")} placeholder={t("Ex. iPhone 12, 128 Go, noir", "E.g. iPhone 12, 128 GB, black")} maxLength={100} {...txt("name")} />
+            <Select label={t("Catégorie", "Category")} value={v.category} error={wrong.category} options={entries(CATEGORY, lang)} onChange={(e) => up({ category: e.target.value as ProductCategory })} />
+            <Area label="Description" maxLength={2000} hint={t("Dis l'état réel, les défauts et ce qui est inclus.", "State the real condition, any defects and what is included.")} {...txt("description")} />
+          </>}
+          {step === 1 && <>
+            <Field label={t("Prix du produit", "Item price")} inputMode="numeric" suffix="FCFA" value={spaced(v.price)} error={wrong.priceXaf} onChange={(e) => up({ price: digits(e.target.value) })} />
+            <Field label={t("Frais de livraison (facultatif)", "Delivery fee (optional)")} inputMode="numeric" suffix="FCFA" value={spaced(v.delivery)} error={wrong.deliveryFeeXaf} onChange={(e) => up({ delivery: digits(e.target.value) })} />
+            <Choices<FeePayer> legend={t("Qui paie la commission ?", "Who pays the fee?")} value={v.feePayer} onChange={(feePayer) => up({ feePayer })} error={wrong.feePayer}
+              options={[{ value: "BUYER", label: t("L'acheteur", "The buyer") }, { value: "SELLER", label: t("Moi, le vendeur", "Me, the seller") }, { value: "SPLIT", label: t("Moitié-moitié", "Half each") }]} />
+            {quote && <div className="enter rounded-2xl bg-sunken px-4 py-1"><Breakdown a={{ ...quote, feePayer: v.feePayer }} lang={lang} t={t} view="ALL" /></div>}
+          </>}
+          {step === 2 && <>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label={t("Ta ville", "Your city")} placeholder="Yaoundé" {...txt("sellerCity")} />
+              <Field label={t("Ville de livraison", "Delivery city")} placeholder="Douala" {...txt("deliveryCity")} />
+            </div>
+            <Select label={t("Mode de livraison", "Delivery method")} value={v.deliveryMethod} error={wrong.deliveryMethod} options={entries(DELIVERY, lang)} onChange={(e) => up({ deliveryMethod: e.target.value as DeliveryMethod })} />
+            <Area label={t("Conditions de réception", "Conditions on delivery")} hint={t("Ce que l'acheteur doit vérifier avant de confirmer.", "What the buyer must check before confirming.")} placeholder={t("Ex. vérifier que l'écran s'allume et que le chargeur est présent.", "E.g. check the screen turns on and the charger is included.")} maxLength={1000} {...txt("receiptConditions")} />
+            <Field label={t("Email de l'acheteur (facultatif)", "Buyer's email (optional)")} type="email" autoCapitalize="none" hint={t("Sinon, tu partageras le lien toi-même.", "Otherwise, you will share the link yourself.")} {...txt("invitedEmail")} />
+          </>}
+        </Card>
+        <FormError error={error ?? (Object.keys(local).length ? new ApiError(t("Vérifie les champs signalés.", "Check the highlighted fields."), "LOCAL", local) : null)} />
+        <Button busy={busy}>{step < 2 ? t("Continuer", "Continue") : t("Créer la transaction", "Create the deal")}</Button>
+        {step > 0 && <button type="button" onClick={() => go(step - 1)} className="min-h-11 font-semibold text-primary-strong underline underline-offset-4">{t("Revenir en arrière", "Go back")}</button>}
+      </form>
+    </div>
   );
 }
 
@@ -89,10 +131,10 @@ export function ShareLink({ id, url, status, product, price, expires }: { id: st
         {copied ? <CheckIcon className="pop size-5" /> : <Copy className="size-5" />}{copied ? t("Lien copié", "Link copied") : t("Copier le lien", "Copy link")}
       </Button>
       <FormError error={error} />
-      <div className="grid grid-cols-2 gap-3">
+      <details><summary className="flex min-h-11 items-center font-semibold text-primary-strong">{t("Plus d'options", "More options")}</summary><div className="mt-2 grid grid-cols-2 gap-3">
         <Button variant="ghost" busy={busy} onClick={renew}>{t("Changer le lien", "Replace link")}</Button>
         <Button variant="ghost" busy={busy} onClick={() => run(async (call) => { await call(`/transactions/${id}/invitation`, { method: "DELETE" }); router.refresh(); })}>{t("Désactiver", "Disable")}</Button>
-      </div>
+      </div></details>
     </Card>
   );
 }

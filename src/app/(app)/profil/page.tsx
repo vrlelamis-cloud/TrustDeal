@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { IdentityForm, LogoutButton, PhoneForm, ProfileForm, ResendEmail } from "@/components/account-forms";
+import { InstallApp } from "@/components/app-status";
 import { ScoreRing } from "@/components/score-ring";
 import { ButtonLink, Card, Notice, PageTitle, Pill } from "@/components/ui";
 import { db } from "@/lib/db";
@@ -15,11 +16,12 @@ export default async function Page() {
   const { t } = await i18n();
   const [trust, identity] = await Promise.all([getTrustScore(user.id), db.userVerification.findFirst({ where: { userId: user.id, type: "IDENTITY" }, orderBy: { createdAt: "desc" } })]);
   const demo = isDemoMode(), mailbox = env().EMAIL_PROVIDER === "sandbox" || env().SMS_PROVIDER === "sandbox";
-  const links: [string, string][] = [["/revenus", t("Mes revenus", "My earnings")], ["/historique", t("Historique", "History")], ["/litiges", t("Centre des litiges", "Dispute centre")], ["/parametres", t("Paramètres", "Settings")], ["/signaler", t("Contacter l'équipe", "Contact the team")], ...(mailbox ? [["/demo/messages", t("Mes emails et SMS de démo", "My demo emails and SMS")] as [string, string]] : []), ...(user.role === "ADMIN" ? [["/admin", t("Administration", "Administration")] as [string, string]] : [])];
+  const links: [string, string][] = [["/revenus", t("Mes revenus", "My earnings")], ["/historique", t("Historique", "History")], ["/litiges", t("Centre des litiges", "Dispute centre")], ["/parametres", t("Paramètres", "Settings")], ["/aide", t("Questions fréquentes", "Common questions")], ["/signaler", t("Contacter l'équipe", "Contact the team")], ...(mailbox ? [["/demo/messages", t("Mes emails et SMS de démo", "My demo emails and SMS")] as [string, string]] : []), ...(user.role === "ADMIN" ? [["/admin", t("Administration", "Administration")] as [string, string]] : [])];
   return (
     <div className="grid gap-4">
       <PageTitle title={`${user.firstName} ${user.lastName}`}>{user.email}</PageTitle>
       <Card><div className="flex flex-wrap items-center gap-5"><ScoreRing score={trust.score} size={104} /><div className="grid gap-2"><h2 className="text-xl">TrustScore</h2><ButtonLink href="/trustscore" variant="secondary">{t("Comprendre", "Understand")}</ButtonLink></div></div></Card>
+      <InstallApp />
       <Card><ul className="-my-2 divide-y divide-line">{links.map(([h, l]) => <li key={h}><Link href={h} className="group flex min-h-13 items-center justify-between font-semibold">{l}<ChevronRight className="size-5 text-soft transition-transform duration-200 group-hover:translate-x-1" aria-hidden /></Link></li>)}</ul></Card>
       <Card className="grid gap-5">
         <h2 className="text-xl">{t("Vérifications", "Verifications")}</h2>

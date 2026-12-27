@@ -5,10 +5,13 @@ import { PrismaClient, Prisma } from "@/generated/prisma/client";
 
 const g = globalThis as unknown as { __prisma?: PrismaClient };
 
+/** Une requête trop lente est abandonnée au lieu de bloquer tout le site. */
+export const QUERY_TIMEOUT = 8_000;
+
 function create(max = Number(process.env.DATABASE_POOL ?? 10)) {
   const connectionString = cloudflareRequest()?.env.HYPERDRIVE?.connectionString ?? databaseUrl();
   if (!connectionString) throw new Error("DATABASE_URL est obligatoire");
-  return new PrismaClient({ adapter: new PrismaPg({ connectionString, max }) });
+  return new PrismaClient({ adapter: new PrismaPg({ connectionString, max, query_timeout: QUERY_TIMEOUT, connectionTimeoutMillis: 10_000 }) });
 }
 
 /** Sur Workers, une connexion ne peut pas servir à deux requêtes : un client par requête. */

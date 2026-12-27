@@ -33,6 +33,12 @@ async function deliver(channel: "EMAIL" | "SMS", provider: MessageProvider, m: M
 
 export const sendEmail = (m: Message) => deliver("EMAIL", env().EMAIL_PROVIDER === "smtp" ? smtp : sandbox, m);
 
+/** Alerte pour l'équipe : envoyée seulement si ALERT_EMAIL est défini. */
+export const sendAlertEmail = async (text: string) => {
+  const to = env().ALERT_EMAIL;
+  if (to) await sendEmail({ to, subject: "TrustDeal : alerte de sécurité", body: `${text}. Ouvre l'administration pour vérifier.`, link: `${env().APP_URL}/admin` });
+};
+
 /** SMS : aucun fournisseur réel branché. Ajouter ici un adaptateur respectant MessageProvider. */
 export const smsAvailable = () => env().SMS_PROVIDER !== "none";
 export const sendSms = (m: Message) => deliver("SMS", sandbox, m);
