@@ -25,7 +25,7 @@ export function Timeline({ d, lang, t }: { d: TransactionDetail; lang: Lang; t: 
         return (
           <li key={label} className="relative flex gap-3.5 pb-5 last:pb-0">
             {!last && <span className="absolute top-7 bottom-0 left-[0.8rem] w-0.5 bg-line" aria-hidden>{shown[i + 1][1] && <span className="grow-y block h-full bg-safe" style={delay} />}</span>}
-            <span style={delay} className={`${date ? "pop" : ""} relative z-10 grid size-7 shrink-0 place-items-center rounded-full ${bad ? "bg-alert text-white" : date ? "bg-[#15803d] text-white" : now ? "border-[3px] border-primary bg-surface" : "border-2 border-line bg-surface"}`}>{now && <span className="ripple absolute -inset-1.5 rounded-full border-2 border-primary" aria-hidden />}{bad ? <X className="size-4" /> : date && <Check className="size-4" strokeWidth={3} />}</span>
+            <span style={delay} className={`${date ? "pop" : ""} relative z-10 grid size-7 shrink-0 place-items-center rounded-full ${bad ? "bg-alert text-white" : date ? "bg-confirm text-white" : now ? "border-[3px] border-primary bg-surface" : "border-2 border-line bg-surface"}`}>{now && <span className="ripple absolute -inset-1.5 rounded-full border-2 border-primary" aria-hidden />}{bad ? <X className="size-4" /> : date && <Check className="size-4" strokeWidth={3} />}</span>
             <span className="pt-0.5"><span className={`font-semibold ${date ? "" : "text-soft"}`}>{label}</span><span className="block text-[0.95rem] text-soft">{date ? formatDateTime(date, lang) : t("À venir", "To come")}</span></span>
           </li>
         );

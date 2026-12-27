@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { DemoBanner } from "@/components/demo-banner";
@@ -17,15 +18,22 @@ export async function generateMetadata(): Promise<Metadata> {
     icons: { icon: "/icon.svg", apple: "/icon-192.png" },
   };
 }
-export const viewport: Viewport = { themeColor: "#102A56", width: "device-width", initialScale: 1 };
+const plex = localFont({ src: "../../node_modules/@fontsource-variable/ibm-plex-sans/files/ibm-plex-sans-latin-wght-normal.woff2", weight: "100 700", variable: "--font-plex", display: "swap" });
+const LIGHT = "#f8fafc", DARK = "#050a18";
+const savedTheme = async () => { const c = (await cookies()).get(THEME_COOKIE)?.value; return c === "dark" || c === "light" ? c : ""; };
+/** Barre du navigateur assortie au thème choisi, ou à celui du téléphone. */
+export async function generateViewport(): Promise<Viewport> {
+  const saved = await savedTheme();
+  return { width: "device-width", initialScale: 1, themeColor: saved ? (saved === "dark" ? DARK : LIGHT) : [{ media: "(prefers-color-scheme: light)", color: LIGHT }, { media: "(prefers-color-scheme: dark)", color: DARK }] };
+}
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const lang = await getLang();
-  const dark = (await cookies()).get(THEME_COOKIE)?.value === "dark";
   return (
-    <html lang={lang} className={dark ? "dark" : ""}>
+    <html lang={lang} className={`${plex.variable} ${await savedTheme()}`}>
       <body>
         <LangProvider lang={lang}>
+          <a href="#contenu" className="skip">{lang === "en" ? "Skip to content" : "Aller au contenu"}</a>
           {isDemoMode() && <DemoBanner />}
           {children}
           <RegisterSw />

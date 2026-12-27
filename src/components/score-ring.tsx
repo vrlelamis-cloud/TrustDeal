@@ -7,7 +7,7 @@ export function ScoreRing({ score, size = 168 }: { score: number; size?: number 
         <circle cx="60" cy="60" r={R} fill="none" stroke="var(--sunken)" strokeWidth="9" />
         {score > 0 && <circle cx="60" cy="60" r={R} fill="none" stroke="var(--safe)" strokeWidth="9" strokeLinecap="round" className="ring-fill" strokeDasharray={`${(C * score) / 100} ${C}`} />}
       </svg>
-      <p className="amount leading-none" style={{ fontSize: size * 0.27 }}><Count n={score} /><span className="text-soft" style={{ fontSize: size * 0.11 }}>/100</span></p>
+      <p className="amount leading-none" style={{ fontSize: size * 0.27 }}><Count n={score} /><span className="text-soft" style={{ fontSize: Math.max(12.5, size * 0.11) }}>/100</span></p>
     </div>
   );
 }

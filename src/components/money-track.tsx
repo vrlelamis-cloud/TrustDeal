@@ -10,7 +10,7 @@ const PLACE: Record<TransactionStatus, Place> = {
   SHIPPED: "held", RECEIVED: "held", DISPUTED: "blocked", PAYOUT_CONFIRMED: "seller", CANCELLED: "buyer", REFUNDED: "buyer",
 };
 const X: Record<Place, number> = { buyer: 0, moving: 25, held: 50, blocked: 50, seller: 100 };
-const COIN: Record<Place, string> = { buyer: "bg-[#1456d9]", moving: "bg-[#1456d9]", held: "bg-[#15803d]", seller: "bg-[#15803d]", blocked: "bg-[#dc2626]" };
+const COIN: Record<Place, string> = { buyer: "bg-primary", moving: "bg-primary", held: "bg-confirm", seller: "bg-confirm", blocked: "bg-alert" };
 
 export function MoneyTrack({ status, t, amount }: { status: TransactionStatus; t: T; amount: string }) {
   const place = PLACE[status], x = X[place];
@@ -25,17 +25,17 @@ export function MoneyTrack({ status, t, amount }: { status: TransactionStatus; t
   return (
     <div className="hero rounded-[1.75rem] px-5 pt-5 pb-4 shadow-lift">
       <Rosette turn={x / 25} className="-top-28 -right-28 size-80" />
-      <p className="font-semibold text-[#c9d8f3]">{t("Où est l'argent ?", "Where is the money?")}</p>
-      <p className="amount text-[2rem] leading-tight"><Rolling text={amount} /></p>
+      <p className="font-semibold text-mist">{t("Où est l'argent ?", "Where is the money?")}</p>
+      <p className="amount mt-0.5"><Rolling text={amount} max={2} /></p>
       <div className="relative mx-6 mt-6 h-12" aria-hidden>
         <div className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded bg-white/20" />
         <div className="absolute inset-x-0 top-1/2 -mt-0.5 h-1 origin-left transition-transform duration-700 ease-settle" style={{ transform: `scaleX(${x / 100})` }}><div className="grow-x h-1 bg-white" /></div>
-        {stops.map(([Icon, label], i) => <span key={label} className="absolute top-1/2 grid size-9 -translate-1/2 place-items-center rounded-full bg-[#29467c] text-[#d5e2f8]" style={{ left: `${i * 50}%` }}><Icon className="size-4.5" strokeWidth={2.4} /></span>)}
+        {stops.map(([Icon, label], i) => <span key={label} className="absolute top-1/2 grid size-9 -translate-1/2 place-items-center rounded-full bg-navy-2 text-mist" style={{ left: `${i * 50}%` }}><Icon className="size-4.5" strokeWidth={2.4} /></span>)}
         <div className="absolute inset-0 transition-transform duration-700 ease-settle" style={{ transform: `translateX(${x}%)` }}>
           <div className="from-start absolute inset-0" style={{ "--x": x } as React.CSSProperties}>
             <span className="absolute top-1/2 left-0 grid size-12 -translate-1/2 place-items-center">
-              {(place === "held" || place === "seller") && <span className="ripple absolute inset-0 rounded-full border-2 border-[#4ade80] [animation-delay:1s]" />}
-              <span className={`grid size-12 place-items-center rounded-full border-[3px] border-white font-display text-lg font-extrabold shadow-lg transition-colors duration-500 ${COIN[place]} ${place === "moving" || status === "RECEIVED" ? "beat" : ""}`}>F</span>
+              {(place === "held" || place === "seller") && <span className="ripple absolute inset-0 rounded-full border-2 border-[var(--gold)] [animation-delay:1s]" />}
+              <span className={`grid size-12 place-items-center rounded-full border-[3px] border-white text-lg font-bold shadow-lg transition-colors duration-500 ${COIN[place]} ${place === "moving" || status === "RECEIVED" ? "beat" : ""}`}>F</span>
             </span>
           </div>
         </div>

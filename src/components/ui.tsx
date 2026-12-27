@@ -8,11 +8,11 @@ import { TrustShield } from "./trust-shield";
 
 const VARIANT = {
   primary: "bg-primary text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.22),0_8px_18px_-8px_rgb(20_86_217/0.7)] hover:brightness-110",
-  safe: "bg-[#15803d] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.22),0_8px_18px_-8px_rgb(21_128_61/0.7)] hover:brightness-110",
+  safe: "bg-confirm text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.22),0_8px_18px_-8px_rgb(21_128_61/0.7)] hover:brightness-110",
   danger: "bg-alert text-white hover:brightness-110",
   secondary: "bg-primary-soft text-primary-strong hover:brightness-95",
   ghost: "border border-field/60 text-ink hover:bg-sunken",
-  light: "bg-white text-[#102a56] hover:bg-[#e4edfd]",
+  light: "bg-white text-navy hover:bg-mist",
 };
 export type Variant = keyof typeof VARIANT;
 export const buttonClass = (v: Variant = "primary", extra = "") =>

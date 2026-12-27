@@ -19,9 +19,11 @@ function EmailField({ value, error, onChange }: { value: string; error?: string;
   const { t } = useI18n();
   const [name, domain = ""] = value.trim().split("@");
   const fixed = TYPOS[domain.toLowerCase()];
+  const [left, setLeft] = useState(false);
+  const bad = left && value.trim() && !isEmail(value) ? t("Il manque quelque chose, par exemple nom@gmail.com", "Something is missing, e.g. name@gmail.com") : undefined;
   return (
     <div>
-      <Field label="Email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} icon={<Mail />} valid={isEmail(value) && !fixed} value={value} error={error} onChange={(e) => onChange(e.target.value)} />
+      <Field label="Email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} icon={<Mail />} valid={isEmail(value) && !fixed} value={value} error={error ?? bad} onBlur={() => setLeft(true)} onChange={(e) => { setLeft(false); onChange(e.target.value); }} />
       {fixed && <button type="button" onClick={() => onChange(`${name}@${fixed}`)} className="enter min-h-11 text-left text-primary-strong">{t("Tu voulais dire", "Did you mean")} <b className="underline">{name}@{fixed}</b> ?</button>}
     </div>
   );

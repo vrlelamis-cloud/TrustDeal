@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { LinkIcon, Plus, ScrollText } from "lucide-react";
 import { DealItem } from "@/components/deal";
+import { ThemeToggle } from "@/components/prefs";
 import { Count, Rolling, Rosette } from "@/components/trust-shield";
 import { ButtonLink, Card, Empty, Notice } from "@/components/ui";
 import { formatXaf } from "@/lib/format";
@@ -23,9 +24,9 @@ export default async function Page() {
       {!user.emailVerifiedAt && <Notice tone="amber" title={t("Confirme ton email pour acheter et vendre", "Confirm your email to buy and sell")}><Link href="/profil" className="font-semibold underline">{t("Ouvrir mon profil", "Open my profile")}</Link></Notice>}
       <section className="hero -order-1 rounded-[1.75rem] p-5 shadow-lift sm:p-7">
         <Rosette className="-top-32 -right-28 size-96" />
-        <h1 className="text-xl font-semibold text-[#d5e2f8]">{t("Bonjour", "Hello")} {user.firstName}</h1>
-        <p className="mt-6 text-[#c9d8f3]">{t("Gardé par le partenaire en ce moment", "Held by the partner right now")}</p>
-        <p className="amount text-[2.6rem] leading-tight sm:text-5xl"><Rolling text={formatXaf(d.heldXaf, lang)} /></p>
+        <div className="flex items-center justify-between gap-3"><h1 className="text-2xl">{t("Bonjour", "Hello")} {user.firstName}</h1><ThemeToggle className="-mr-2 bg-white/10 text-white md:hidden" /></div>
+        <p className="mt-5 text-mist">{t("Gardé par le partenaire en ce moment", "Held by the partner right now")}</p>
+        <p className="amount mt-1"><Rolling text={formatXaf(d.heldXaf, lang)} max={2.75} /></p>
         <ButtonLink href="/transactions/nouvelle" variant="light" className="mt-6 min-h-14 w-full text-lg"><Plus className="size-6" aria-hidden />{t("Nouvelle transaction", "New deal")}</ButtonLink>
       </section>
       <div>

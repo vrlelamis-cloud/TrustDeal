@@ -1,57 +1,58 @@
 @import "tailwindcss";
-@import "@fontsource-variable/bricolage-grotesque/wght.css";
-@import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
 
-@custom-variant dark (&:where(.dark, .dark *));
-
+/* Thème : choix enregistré (.light / .dark) ou, sans choix, réglage du téléphone. */
+@custom-variant dark {
+  &:where(.dark, .dark *) { @slot; }
+  @media (prefers-color-scheme: dark) { &:where(html:not(.light), html:not(.light) *) { @slot; } }
+}
 :root {
-  --page: #f4f7fb;
-  --surface: #ffffff;
-  --sunken: #eaf0f8;
-  --line: #d6e0ee;
-  --ink: #102a56;
-  --soft: #4c6085;
-  --primary: #1456d9;
-  --primary-strong: #0f46b3;
-  --primary-soft: #e4edfd;
-  --safe: #16a34a;
-  --safe-ink: #11713a;
-  --safe-soft: #e0f5e8;
-  --alert: #dc2626;
-  --alert-ink: #b91c1c;
-  --alert-soft: #fde8e8;
-  --wait-ink: #8a4b04;
-  --wait-soft: #fdf0d8;
-  --hero: #102a56;
-  --field: #93a6c6;
-  --lift: 0 1px 2px rgb(16 42 86 / 0.06), 0 10px 28px -12px rgb(16 42 86 / 0.18);
-  --dock: 0 2px 6px rgb(16 42 86 / 0.1), 0 16px 36px -10px rgb(16 42 86 / 0.34);
+  color-scheme: light;
+  --page: #f8fafc; --surface: #ffffff; --sunken: #e9eef6; --line: #dbe3ee;
+  --ink: #0b1733; --soft: #475569; --field: #7c8ba5;
+  --primary: #1b4fd8; --primary-strong: #1a44b8; --primary-soft: #e3ebfe; --on-primary: #ffffff;
+  --safe: #16a34a; --safe-ink: #116932; --safe-soft: #def5e7; --confirm: #15803d;
+  --alert: #dc2626; --alert-ink: #b01c1c; --alert-soft: #fde8e8;
+  --wait-ink: #7f4a05; --wait-soft: #fcefd2; --gold: #a16207;
+  --hero: #0b1733; --mist: #cbd8f0; --navy-2: #263e70;
+  --scene: #e6eefb; --scene-ink: #0b1733; --scene-line: #b9c8e2; --glass: rgb(255 255 255 / 0.86);
+  --glow-1: rgb(74 134 247 / 0.2); --glow-2: rgb(47 191 107 / 0.16); --glow-3: rgb(240 185 58 / 0.3); --ground: rgb(11 23 51 / 0.16);
+  --scene-engrave: rgb(27 79 216 / 0.2);
+  --lift: 0 1px 2px rgb(11 23 51 / 0.07), 0 8px 24px -14px rgb(11 23 51 / 0.22);
+  --dock: 0 0 0 1px rgb(11 23 51 / 0.07), 0 16px 36px -12px rgb(11 23 51 / 0.36);
   --settle: cubic-bezier(0.2, 0.9, 0.3, 1);
-  --snap: cubic-bezier(0.3, 1.5, 0.5, 1);
+  --snap: cubic-bezier(0.3, 1.4, 0.5, 1);
 }
 .dark {
   color-scheme: dark;
-  --page: #0a1a36;
-  --surface: #102a56;
-  --sunken: #0c2146;
-  --line: #28467c;
-  --ink: #f1f6ff;
-  --soft: #b0c2e2;
-  --primary: #2f6be8;
-  --primary-strong: #82adff;
-  --primary-soft: #1b3f7d;
-  --safe: #22b558;
-  --safe-ink: #7be3a2;
-  --safe-soft: #11452f;
-  --alert: #dc2626;
-  --alert-ink: #ffa9a9;
-  --alert-soft: #55222d;
-  --wait-ink: #ffcf87;
-  --wait-soft: #4a3820;
-  --hero: #0d2551;
-  --field: #6683b8;
-  --lift: 0 0 0 1px #23407a;
-  --dock: 0 0 0 1px #2f5194, 0 16px 36px -8px rgb(0 0 0 / 0.6);
+  --page: #050a18; --surface: #0e1830; --sunken: #18243f; --line: #263453;
+  --ink: #f8fafc; --soft: #a9b8d2; --field: #6c7fa3;
+  --primary: #2f62e6; --primary-strong: #93b8ff; --primary-soft: #182c5e; --on-primary: #ffffff;
+  --safe: #2cb563; --safe-ink: #7ce3a4; --safe-soft: #0d3522; --confirm: #15803d;
+  --alert: #dc2626; --alert-ink: #ffa8a8; --alert-soft: #44161c;
+  --wait-ink: #f7cd72; --wait-soft: #3a2a0c; --gold: #f0b93a;
+  --hero: #0f1d3f; --mist: #bccbe8; --navy-2: #2c4579;
+  --scene: #050a18; --scene-ink: #f8fafc; --scene-line: #2b3c62; --glass: rgb(16 27 54 / 0.86);
+  --glow-1: rgb(47 98 230 / 0.34); --glow-2: rgb(44 181 99 / 0.2); --glow-3: rgb(240 185 58 / 0.24); --ground: rgb(0 0 0 / 0.5);
+  --scene-engrave: rgb(147 184 255 / 0.2);
+  --lift: inset 0 0 0 1px #223054;
+  --dock: 0 0 0 1px #2e4273, 0 18px 40px -8px rgb(0 0 0 / 0.75);
+}
+@media (prefers-color-scheme: dark) {
+  html:not(.light) {
+    color-scheme: dark;
+    --page: #050a18; --surface: #0e1830; --sunken: #18243f; --line: #263453;
+    --ink: #f8fafc; --soft: #a9b8d2; --field: #6c7fa3;
+    --primary: #2f62e6; --primary-strong: #93b8ff; --primary-soft: #182c5e; --on-primary: #ffffff;
+    --safe: #2cb563; --safe-ink: #7ce3a4; --safe-soft: #0d3522; --confirm: #15803d;
+    --alert: #dc2626; --alert-ink: #ffa8a8; --alert-soft: #44161c;
+    --wait-ink: #f7cd72; --wait-soft: #3a2a0c; --gold: #f0b93a;
+    --hero: #0f1d3f; --mist: #bccbe8; --navy-2: #2c4579;
+    --scene: #050a18; --scene-ink: #f8fafc; --scene-line: #2b3c62; --glass: rgb(16 27 54 / 0.86);
+    --glow-1: rgb(47 98 230 / 0.34); --glow-2: rgb(44 181 99 / 0.2); --glow-3: rgb(240 185 58 / 0.24); --ground: rgb(0 0 0 / 0.5);
+    --scene-engrave: rgb(147 184 255 / 0.2);
+    --lift: inset 0 0 0 1px #223054;
+    --dock: 0 0 0 1px #2e4273, 0 18px 40px -8px rgb(0 0 0 / 0.75);
+  }
 }
 @theme inline {
   --color-page: var(--page);
@@ -73,18 +74,29 @@
   --color-wait-soft: var(--wait-soft);
   --color-hero: var(--hero);
   --color-field: var(--field);
+  --color-confirm: var(--confirm);
+  --color-gold: var(--gold);
+  --color-mist: var(--mist);
+  --color-navy: #0b1733;
+  --color-navy-2: var(--navy-2);
+  --color-scene: var(--scene);
+  --color-scene-ink: var(--scene-ink);
+  --color-scene-line: var(--scene-line);
   --shadow-lift: var(--lift);
   --shadow-dock: var(--dock);
   --ease-settle: var(--settle);
   --ease-snap: var(--snap);
-  --font-sans: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
-  --font-display: "Bricolage Grotesque Variable", "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
+  --font-sans: var(--font-plex), system-ui, sans-serif;
+  --font-display: var(--font-plex), system-ui, sans-serif;
 }
 
 @layer base {
-  html { -webkit-tap-highlight-color: transparent; text-size-adjust: 100%; }
-  body { background: var(--page); color: var(--ink); font-family: var(--font-sans); line-height: 1.5; }
-  h1, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.15; letter-spacing: -0.015em; text-wrap: balance; }
+  html { scroll-padding: 1rem 0 8rem; -webkit-tap-highlight-color: transparent; text-size-adjust: 100%; }
+  /* Fond de page : lumière fixe, sans animation ni image, donc légère sur les petits téléphones */
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(60rem 34rem at 105% -8%, var(--glow-1), transparent 65%), radial-gradient(46rem 30rem at -15% 104%, var(--glow-2), transparent 65%); }
+  html { background: var(--page); }
+  body { color: var(--ink); font-family: var(--font-sans); line-height: 1.5; }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
   button, a, label, select, summary { touch-action: manipulation; }
   button:not(:disabled), select, summary { cursor: pointer; }
   :focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
@@ -92,8 +104,13 @@
 }
 @layer components {
   .amount { font-family: var(--font-display); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; white-space: nowrap; }
-  .panel { border-radius: 1.5rem; background: var(--surface); box-shadow: var(--lift); }
-  .hero { position: relative; isolation: isolate; overflow: hidden; background: var(--hero); color: #fff; }
+  .panel { border-radius: 1.25rem; background: var(--surface); box-shadow: var(--lift); }
+  .hero { position: relative; isolation: isolate; overflow: hidden; background: var(--hero); color: #fff; --engrave: rgb(255 255 255 / 0.13); }
+  /* Scène d'accueil et de connexion : claire le jour, bleu nuit le soir */
+  .scene { position: relative; isolation: isolate; overflow: hidden; color: var(--scene-ink); --engrave: var(--scene-engrave); background: radial-gradient(17rem 13rem at 50% 50%, var(--glow-3), transparent 72%), radial-gradient(34rem 24rem at 100% 0%, var(--glow-1), transparent 70%), radial-gradient(32rem 24rem at 0% 100%, var(--glow-2), transparent 70%), var(--scene); }
+  .glass { background: var(--glass); backdrop-filter: blur(14px); }
+  .skip { position: absolute; left: 1rem; top: -6rem; z-index: 40; border-radius: 1rem; background: var(--primary); color: var(--on-primary); padding: 0.75rem 1.25rem; font-weight: 600; }
+  .skip:focus { top: 0.75rem; }
 }
 
 /* ---------- Mouvement ----------
@@ -114,14 +131,16 @@
 @keyframes flip { 50% { transform: scaleX(0.08); } }
 @keyframes ripple { from { opacity: 0.9; transform: scale(0.72); } to { opacity: 0; transform: scale(1.12); } }
 @keyframes ring-bell { 15%, 55% { transform: rotate(14deg); } 35%, 75% { transform: rotate(-12deg); } }
+@keyframes sweep { from { opacity: 1; transform: translateX(0); } to { opacity: 1; transform: translateX(190px); } }
+@keyframes orbit-in { from { opacity: 0; transform: rotate(-40deg) scale(0.6); } }
 @keyframes shimmer { to { background-position: -200% 0; } }
-@keyframes dock-left { from { opacity: 0; transform: translate(-16px, 5px) rotate(-16deg); } }
-@keyframes dock-right { from { opacity: 0; transform: translate(16px, -5px) rotate(16deg); } }
+@keyframes dock-left { from { opacity: 0; transform: translate(-46px, 12px) rotate(-22deg); } }
+@keyframes dock-right { from { opacity: 0; transform: translate(46px, -12px) rotate(22deg); } }
 
 .enter { animation: enter 0.34s var(--settle) backwards; }
 .pop { animation: pop 0.38s var(--snap) backwards; }
 .shake { animation: shake 0.4s ease-out; }
-.draw { stroke-dasharray: 1; animation: draw 0.4s 0.12s ease-out backwards; }
+.draw { stroke-dasharray: 1 2; animation: draw 0.4s 0.12s ease-out backwards; }
 .grow-x { transform-origin: left; animation: grow-x 0.8s 0.15s var(--settle) backwards; }
 .grow-y { transform-origin: top; animation: grow-y 0.35s ease-out backwards; }
 .from-start { animation: from-start 1s 0.2s var(--settle) backwards; }
@@ -136,27 +155,32 @@
 
 /* Le bouclier : deux moitiés (acheteur, vendeur) qui s'emboîtent autour de la pièce. */
 .shield { overflow: visible; }
-.shield g, .shield circle { transform-box: view-box; transform-origin: 24px 24px; }
-.shield .half { transition: transform 0.55s var(--snap), opacity 0.35s; }
-.shield .left { opacity: 0.7; transform: translate(-7px, 2.5px) rotate(-9deg); }
-.shield .right { opacity: 0.7; transform: translate(7px, -2.5px) rotate(9deg); }
-.shield[data-left="true"] .left, .shield[data-right="true"] .right { opacity: 1; transform: none; }
-.shield .coin { transition: transform 0.45s 0.1s var(--snap); transform: scale(0.78); }
+.shield g, .shield circle { transform-box: view-box; transform-origin: 50px 50px; }
+.shield .ground { fill: var(--ground); transition: opacity 0.4s; }
+.shield .half { transition: transform 0.5s var(--snap); }
+.shield .left { transform: translate(-13px, 4px) rotate(-10deg); }
+.shield .right { transform: translate(13px, -4px) rotate(10deg); }
+.shield[data-left="true"] .left { transform: translate(-1.5px, 0); }
+.shield[data-right="true"] .right { transform: translate(1.5px, 0); }
+.shield .coin { transition: transform 0.4s 0.08s var(--snap); transform: scale(0.74); }
 .shield[data-coin="true"] .coin { transform: none; }
-.shield[data-state="error"][data-coin] .coin { transform: scale(0.78); }
-.shield .seam { opacity: 0; transition: opacity 0.2s 0.3s; }
-.shield[data-left="true"][data-right="true"] .seam { opacity: 1; }
-.shield .halo { opacity: 0; }
+.shield .halo, .shield .sweep { opacity: 0; }
+.shield .orbit { transform: rotate(-12deg); }
 .shield[data-state="busy"] .coin { animation: flip 0.8s ease-in-out infinite; }
 .shield[data-state="ok"] .halo { animation: ripple 0.9s ease-out; }
+.shield[data-state="ok"] .sweep, .shield[data-intro="true"] .sweep { animation: sweep 0.75s 0.25s ease-in-out; }
+.shield[data-intro="true"] .sweep { animation-delay: 0.95s; }
 .shield[data-state="error"] { animation: shake 0.4s ease-out; }
-.shield[data-state="error"][data-left] .left { opacity: 1; transform: translate(-5px, 1.5px) rotate(-6deg); }
-.shield[data-state="error"][data-right] .right { opacity: 1; transform: translate(5px, -1.5px) rotate(6deg); }
-.shield[data-state="error"][data-left][data-right] .seam { opacity: 0; transition: none; }
+.shield[data-state="error"][data-left] .left { transform: translate(-9px, 2px) rotate(-6deg); }
+.shield[data-state="error"][data-right] .right { transform: translate(9px, -2px) rotate(6deg); }
+.shield[data-state="error"][data-coin] .coin { transform: scale(0.74); }
 .shield[data-intro="true"] .left { animation: dock-left 0.7s 0.1s var(--snap) backwards; }
 .shield[data-intro="true"] .right { animation: dock-right 0.7s 0.1s var(--snap) backwards; }
-.shield[data-intro="true"] .coin { animation: pop 0.45s 0.6s var(--snap) backwards; }
-.shield[data-intro="true"] .seam { animation: enter 0.2s 0.6s backwards; }
+.shield[data-intro="true"] .coin { animation: pop 0.45s 0.55s var(--snap) backwards; }
+.shield[data-intro="true"] .orbit { animation: orbit-in 0.8s 0.5s var(--settle) backwards; }
+
+/* Changement de thème : le nouveau fond s'ouvre depuis le bouton */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

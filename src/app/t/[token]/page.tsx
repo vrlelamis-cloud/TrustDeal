@@ -4,6 +4,7 @@ import { AcceptInvitation } from "@/components/deal-actions";
 import { Breakdown, Photo, ScoreBadge } from "@/components/deal";
 import { Logo } from "@/components/logo";
 import { MoneyTrack } from "@/components/money-track";
+import { ThemeToggle } from "@/components/prefs";
 import { ButtonLink, Card, Empty, Notice, Rows } from "@/components/ui";
 import { formatDate, formatDateTime, formatXaf } from "@/lib/format";
 import { CATEGORY, DELIVERY, pick } from "@/lib/labels";
@@ -33,14 +34,14 @@ export default async function Page({ params }: P) {
   const d = inv.deal;
   return (
     <div className="mx-auto max-w-xl px-4 pb-12">
-      <header className="flex items-center justify-between py-4"><Logo />{user && <ButtonLink href="/accueil" variant="ghost">{t("Accueil", "Home")}</ButtonLink>}</header>
+      <header className="flex items-center justify-between py-4"><Logo /><div className="flex items-center gap-2"><ThemeToggle />{user && <ButtonLink href="/accueil" variant="ghost">{t("Accueil", "Home")}</ButtonLink>}</div></header>
       {!d ? (
         <Empty title={inv.state === "ACCEPTED" ? t("Un acheteur a déjà accepté", "A buyer has already accepted") : t("Ce lien n'est plus valable", "This link is no longer valid")}
           action={inv.transactionId ? <ButtonLink href={`/transactions/${inv.transactionId}`}>{t("Ouvrir ma transaction", "Open my deal")}</ButtonLink> : undefined}>
           {inv.state === "ACCEPTED" ? t("Si c'est toi, connecte-toi pour suivre la transaction.", "If that was you, log in to follow the deal.") : t("Demande un nouveau lien au vendeur.", "Ask the seller for a new link.")}
         </Empty>
       ) : (
-        <main className="grid gap-4">
+        <main id="contenu" className="grid gap-4">
           {d.photoIds.length > 0 && (
             <div className="flex snap-x gap-2 overflow-x-auto rounded-[1.5rem]">
               {d.photoIds.map((id, i) => <Photo key={id} id={id} token={token} alt={`${d.product}, photo ${i + 1}`} className={`aspect-[4/3] shrink-0 snap-center rounded-[1.5rem] ${d.photoIds.length > 1 ? "w-[88%]" : "w-full"}`} />)}

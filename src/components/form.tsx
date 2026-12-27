@@ -1,6 +1,6 @@
 "use client";
 import { Camera, Eye, EyeOff, Loader2, X } from "lucide-react";
-import { useId, useState, type InputHTMLAttributes, type KeyboardEvent, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { useEffect, useId, useRef, useState, type InputHTMLAttributes, type KeyboardEvent, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import { ApiError, api } from "./api-client";
 import { useI18n } from "./i18n-provider";
 
@@ -73,7 +73,7 @@ export function Switch({ checked, onChange, label, detail }: { checked: boolean;
       <span><span className="font-semibold">{label}</span>{detail && <span className="block text-[0.95rem] text-soft">{detail}</span>}</span>
       <span className="relative shrink-0">
         <input type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} className="peer absolute inset-0 z-10 size-full cursor-pointer opacity-0" />
-        <span className="block h-8 w-13 rounded-full bg-field transition-colors duration-200 peer-checked:bg-[#15803d] peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary" />
+        <span className="block h-8 w-13 rounded-full bg-field transition-colors duration-200 peer-checked:bg-confirm peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary" />
         <span className="absolute top-1 left-1 size-6 rounded-full bg-white shadow transition-transform duration-300 ease-snap peer-checked:translate-x-5" />
       </span>
     </label>
@@ -99,7 +99,7 @@ export function Check({ checked, onChange, error, children }: { checked: boolean
   return (
     <div>
       <label className={`flex min-h-12 items-start gap-3 rounded-2xl border p-4 transition-colors duration-200 ${checked ? "border-safe bg-safe-soft" : border(error)}`}>
-        <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-[#15803d]" />
+        <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-confirm" />
         <span>{children}</span>
       </label>
       {error && <p role="alert" className={alertCls}>{error}</p>}
@@ -124,8 +124,16 @@ export function Choices<V extends string>({ legend, value, onChange, options, er
     </fieldset>
   );
 }
-export const FormError = ({ error }: { error: ApiError | null }) =>
-  error ? <p role="alert" className="shake rounded-2xl bg-alert-soft px-4 py-3 font-semibold text-alert-ink">{error.message}</p> : null;
+/** Message général. Après un envoi refusé, amène aussi la personne sur le premier champ à corriger. */
+export function FormError({ error }: { error: ApiError | null }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const count = Object.keys(error?.fields ?? {}).length, seen = useRef(0);
+  useEffect(() => {
+    if (count > seen.current) ref.current?.closest("form")?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+    seen.current = count;
+  }, [count]);
+  return error ? <p ref={ref} role="alert" className="shake rounded-2xl bg-alert-soft px-4 py-3 font-semibold text-alert-ink">{error.message}</p> : null;
+}
 
 /** Réduit la photo sur le téléphone avant l'envoi : une photo de 5 Mo devient ~150 Ko. */
 async function shrink(file: File, max: number): Promise<Blob> {
@@ -167,7 +175,7 @@ export function PhotoPicker({ label, hint, purpose, ids, onChange, max = 5 }: { 
           <div key={x} className="pop relative aspect-square overflow-hidden rounded-2xl bg-sunken">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {previews[x] && <img src={previews[x]} alt="" className="size-full object-cover" />}
-            <button type="button" onClick={() => onChange(ids.filter((i) => i !== x))} className="absolute top-1 right-1 grid size-9 place-items-center rounded-lg bg-[#102a56] text-white" aria-label={t("Retirer la photo", "Remove photo")}><X className="size-5" /></button>
+            <button type="button" onClick={() => onChange(ids.filter((i) => i !== x))} className="absolute top-1 right-1 grid size-9 place-items-center rounded-lg bg-navy text-white" aria-label={t("Retirer la photo", "Remove photo")}><X className="size-5" /></button>
           </div>
         ))}
         {ids.length < max && (
