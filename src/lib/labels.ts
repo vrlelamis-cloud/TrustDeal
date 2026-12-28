@@ -20,9 +20,10 @@ export const STATUS: L<TransactionStatus> = {
   CANCELLED: ["Annulé", "Cancelled"],
   REFUNDED: ["Remboursé", "Refunded"],
 };
+/** La couleur dit à qui c'est le tour : bleu l'acheteur, vert le vendeur, ambre une attente, rouge un blocage, gris personne. */
 export const STATUS_TONE: Record<TransactionStatus, "blue" | "green" | "red" | "amber" | "grey"> = {
-  AWAITING_BUYER: "grey", AWAITING_PAYMENT: "amber", PAYMENT_PROCESSING: "amber", PAYMENT_CONFIRMED: "blue",
-  SHIPMENT_AUTHORIZED: "blue", SHIPPED: "blue", RECEIVED: "green", DISPUTED: "red",
+  AWAITING_BUYER: "grey", AWAITING_PAYMENT: "blue", PAYMENT_PROCESSING: "amber", PAYMENT_CONFIRMED: "green",
+  SHIPMENT_AUTHORIZED: "green", SHIPPED: "blue", RECEIVED: "amber", DISPUTED: "red",
   PAYOUT_CONFIRMED: "green", CANCELLED: "grey", REFUNDED: "grey",
 };
 export const CATEGORY: L<ProductCategory> = {

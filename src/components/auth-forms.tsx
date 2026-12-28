@@ -8,8 +8,8 @@ import { Check, CodeField, Field, FormError, Switch, Tick } from "./form";
 import { useI18n } from "./i18n-provider";
 import { Button, ButtonLink, Notice } from "./ui";
 
-const linkCls = "font-semibold text-primary-strong underline decoration-2 underline-offset-4";
-/** Laisse voir le bouclier se refermer, puis charge la page entière avec la nouvelle session. */
+const linkCls = "font-semibold underline decoration-2 underline-offset-4";
+/** Laisse voir le sceau se refermer, puis charge la page entière avec la nouvelle session. */
 const go = (to: string) => { try { localStorage.setItem("td_onboarded", "1"); } catch { /* stockage bloqué */ } setTimeout(() => window.location.assign(to), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 450); };
 
 const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(s.trim());
@@ -24,7 +24,7 @@ function EmailField({ value, error, onChange }: { value: string; error?: string;
   return (
     <div>
       <Field label="Email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} icon={<Mail />} valid={isEmail(value) && !fixed} value={value} error={error ?? bad} onBlur={() => setLeft(true)} onChange={(e) => { setLeft(false); onChange(e.target.value); }} />
-      {fixed && <button type="button" onClick={() => onChange(`${name}@${fixed}`)} className="enter min-h-11 text-left text-primary-strong">{t("Tu voulais dire", "Did you mean")} <b className="underline">{name}@{fixed}</b> ?</button>}
+      {fixed && <button type="button" onClick={() => onChange(`${name}@${fixed}`)} className="enter min-h-11 text-left">{t("Tu voulais dire", "Did you mean")} <b className="underline">{name}@{fixed}</b> ?</button>}
     </div>
   );
 }
@@ -65,9 +65,9 @@ export function RegisterForm({ next }: { next: string }) {
   const caption = done ? `${t("Bienvenue", "Welcome")} ${v.firstName.trim()}` : busy ? t("Création du compte…", "Creating your account…") : error ? t("Il manque quelque chose", "Something is missing")
     : who && safe ? (ok ? t("Tout est prêt", "All set") : t("Plus que les conditions", "Just the terms left")) : who ? t("Maintenant, ton mot de passe", "Now, your password") : t("Acheter et vendre, un seul compte", "Buy and sell with one account");
   return (
-    <AuthFrame title={t("Crée ton compte", "Create your account")} sub={t("Le même compte sert à acheter et à vendre.", "One account to buy and sell.")} scene={{ left: who || done, right: safe || done, coin: (who && safe && ok) || done, state: done ? "ok" : busy ? "busy" : error ? "error" : "idle", caption }}>
+    <AuthFrame title={t("Crée ton compte", "Create your account")} sub={t("Le même compte sert à acheter et à vendre.", "One account to buy and sell.")} scene={{ seed: v.email.trim() || v.firstName, left: who || done, right: safe || done, coin: (who && safe && ok) || done, state: done ? "ok" : busy ? "busy" : error ? "error" : "idle", caption }}>
       <form onSubmit={submit} noValidate className="grid gap-4">
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-x-3 gap-y-4">
           <Field label={t("Prénom", "First name")} autoComplete="given-name" {...f("firstName")} />
           <Field label={t("Nom", "Last name")} autoComplete="family-name" {...f("lastName")} />
         </div>
@@ -113,12 +113,12 @@ export function LoginForm({ next, sms, demo }: { next: string; sms: boolean; dem
     : left && right ? t("Tout est prêt", "All set") : left ? (byMail ? t("Plus que ton mot de passe", "Just your password left") : t("Plus que le code", "Just the code left")) : t("Les deux moitiés d'une vente", "The two halves of a deal");
   const tabs: { k: typeof mode; label: string; Icon: typeof Mail }[] = [{ k: "email", label: "Email", Icon: Mail }, { k: "phone", label: t("Téléphone", "Phone"), Icon: Phone }];
   return (
-    <AuthFrame title={t("Connecte-toi", "Log in")} scene={{ left: left || done, right: right || done, state: done ? "ok" : busy ? "busy" : error ? "error" : "idle", caption }}>
+    <AuthFrame title={t("Connecte-toi", "Log in")} scene={{ seed: byMail ? email.trim() : phone, left: left || done, right: right || done, state: done ? "ok" : busy ? "busy" : error ? "error" : "idle", caption }}>
       <form ref={form} onSubmit={submit} noValidate className="grid gap-4">
         {sms && (
-          <div role="group" aria-label={t("Moyen de connexion", "How to log in")} className="relative grid grid-cols-2 rounded-2xl bg-sunken p-1">
-            <span className={`absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-xl bg-surface shadow-lift transition-transform duration-300 ease-settle dark:bg-primary-soft ${byMail ? "" : "translate-x-full"}`} aria-hidden />
-            {tabs.map(({ k, label, Icon }) => <button key={k} type="button" aria-pressed={mode === k} onClick={() => { setMode(k); setSent(""); setCode(""); setError(null); }} className={`relative inline-flex min-h-11 items-center justify-center gap-2 rounded-xl font-semibold transition-colors ${mode === k ? "text-primary-strong" : "text-soft"}`}><Icon className="size-5" aria-hidden />{label}</button>)}
+          <div role="group" aria-label={t("Moyen de connexion", "How to log in")} className="relative grid grid-cols-2 rounded-full border border-field p-1">
+            <span className={`absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-ink transition-transform duration-300 ease-settle ${byMail ? "" : "translate-x-full"}`} aria-hidden />
+            {tabs.map(({ k, label, Icon }) => <button key={k} type="button" aria-pressed={mode === k} onClick={() => { setMode(k); setSent(""); setCode(""); setError(null); }} className={`relative inline-flex min-h-11 items-center justify-center gap-2 rounded-full font-semibold transition-colors ${mode === k ? "text-page" : "text-soft"}`}><Icon className="size-5" aria-hidden />{label}</button>)}
           </div>
         )}
         <div key={mode + !!sent} className="enter grid gap-4">
@@ -157,7 +157,7 @@ export function ForgotForm() {
   const ok = isEmail(email);
   return (
     <AuthFrame title={t("Mot de passe oublié", "Forgot password")} sub={done ? undefined : t("Entre ton email. Nous t'envoyons un lien valable 15 minutes.", "Enter your email. We will send a link valid for 15 minutes.")}
-      scene={{ left: ok || !!done, right: !!done, state: done ? "ok" : busy ? "busy" : error ? "error" : "idle", caption: done ? t("Demande envoyée", "Request sent") : t("On retrouve l'autre moitié", "Let's find the other half") }}>
+      scene={{ seed: email.trim(), left: ok || !!done, right: !!done, state: done ? "ok" : busy ? "busy" : error ? "error" : "idle", caption: done ? t("Demande envoyée", "Request sent") : t("On retrouve l'autre moitié", "Let's find the other half") }}>
       {done ? <div className="grid gap-4"><Notice tone="green" title={t("Regarde tes emails", "Check your email")}>{done}</Notice><ButtonLink href="/connexion">{t("Retour à la connexion", "Back to log in")}</ButtonLink></div> : (
         <form noValidate className="grid gap-4" onSubmit={(e) => { e.preventDefault(); void run(async (call) => setDone((await call<{ message: string }>("/auth/forgot-password", { body: { email } })).message)); }}>
           <EmailField value={email} error={fields.email} onChange={(x) => { setEmail(x); setError(null); }} />

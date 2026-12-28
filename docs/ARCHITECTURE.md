@@ -51,6 +51,7 @@ Taux en points de base (300 = 3 %), sur le prix du produit seulement, arrondi au
 | Fichiers | image décodée et réencodée, métadonnées GPS retirées, accès contrôlé à chaque lecture |
 | Pièce d'identité | visible par le seul contrôleur, consultation tracée, image effacée après décision |
 | Actions sensibles des administrateurs | mot de passe redemandé, valable 10 min, action journalisée et signalée |
+| Rencontre | code HMAC calculé avec le secret du serveur, différent toutes les 30 s, réservé aux deux comptes de la vente, jamais enregistré |
 | Alertes | échecs de connexion, vague d'inscriptions, erreurs, faux webhooks, montant différent, action sensible |
 | Webhooks | signature, horodatage, unicité, puis vérification auprès du prestataire |
 
@@ -74,6 +75,7 @@ Envoyer `X-Client: mobile` à `POST /api/v1/auth/login` : la réponse contient `
 | POST, DELETE | `/transactions/:id/invitation` | nouveau lien, désactivation |
 | POST | `/transactions/:id/pay` | en-tête `Idempotency-Key` obligatoire |
 | POST | `/transactions/:id/ship`, `/receive`, `/cancel`, `/disputes`, `/review` | étapes |
+| GET | `/transactions/:id/meet` | code de rencontre des deux parties, paiement gardé seulement |
 | GET | `/invitations/:token` | fiche publique |
 | POST | `/invitations/:token/accept` | acceptation |
 | GET | `/payments/:id` | état vérifié auprès du prestataire |

@@ -25,7 +25,7 @@ export function Timeline({ d, lang, t }: { d: TransactionDetail; lang: Lang; t: 
         return (
           <li key={label} className="relative flex gap-3.5 pb-5 last:pb-0">
             {!last && <span className="absolute top-7 bottom-0 left-[0.8rem] w-0.5 bg-line" aria-hidden>{shown[i + 1][1] && <span className="grow-y block h-full bg-safe" style={delay} />}</span>}
-            <span style={delay} className={`${date ? "pop" : ""} relative z-10 grid size-7 shrink-0 place-items-center rounded-full ${bad ? "bg-alert text-white" : date ? "bg-confirm text-white" : now ? "border-[3px] border-primary bg-surface" : "border-2 border-line bg-surface"}`}>{now && <span className="ripple absolute -inset-1.5 rounded-full border-2 border-primary" aria-hidden />}{bad ? <X className="size-4" /> : date && <Check className="size-4" strokeWidth={3} />}</span>
+            <span style={delay} className={`${date ? "pop" : ""} relative z-10 grid size-7 shrink-0 place-items-center rounded-full ${bad ? "bg-alert text-white" : date ? "bg-safe text-white" : now ? "border-[3px] border-primary-strong bg-surface" : "border-2 border-field bg-surface"}`}>{now && <span className="ripple absolute -inset-1.5 rounded-full border-2 border-primary-strong" aria-hidden />}{bad ? <X className="size-4" /> : date && <Check className="size-4" strokeWidth={3} />}</span>
             <span className="pt-0.5"><span className={`font-semibold ${date ? "" : "text-soft"}`}>{label}</span><span className="block text-[0.95rem] text-soft">{date ? formatDateTime(date, lang) : t("À venir", "To come")}</span></span>
           </li>
         );
@@ -37,7 +37,7 @@ export function EventLog({ d, lang, t }: { d: TransactionDetail; lang: Lang; t: 
   const who = { SELLER: t("Vendeur", "Seller"), BUYER: t("Acheteur", "Buyer"), ADMIN: "TrustDeal", SYSTEM: t("Système", "System"), PROVIDER: t("Partenaire de paiement", "Payment partner") };
   return (
     <details className="mt-5 border-t border-line pt-2">
-      <summary className="flex min-h-11 items-center font-semibold text-primary-strong">{t("Historique complet", "Full history")} ({d.events.length})</summary>
+      <summary className="flex min-h-11 items-center font-semibold ">{t("Historique complet", "Full history")} ({d.events.length})</summary>
       <ul className="divide-y divide-line">
         {d.events.map((e) => <li key={e.id} className="py-2.5"><p className="font-semibold">{pick(STATUS[e.toStatus], lang)}</p><p className="text-[0.95rem] text-soft">{who[e.by as keyof typeof who]}, {formatDateTime(e.createdAt, lang)}{e.note ? `. ${e.note}` : ""}</p></li>)}
       </ul>

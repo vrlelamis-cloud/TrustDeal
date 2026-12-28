@@ -6,10 +6,12 @@ import type { DeliveryMethod, DisputeReason, FeePayer, PaymentMethod, ProductCat
 import { digits, formatXaf, spaced } from "@/lib/format";
 import { CATEGORY, DELIVERY, METHOD, pick, REASON } from "@/lib/labels";
 import { computeBreakdown, MIN_PRICE_XAF } from "@/lib/money";
+import { amountWords } from "@/lib/words";
 import { ApiError, useSubmit } from "./api-client";
 import { Breakdown } from "./deal";
 import { Area, Check, Choices, Field, FormError, PhotoPicker, Select } from "./form";
 import { useI18n } from "./i18n-provider";
+import { JoinHalves } from "./join-halves";
 import { Button, buttonClass, Card, Notice } from "./ui";
 
 const entries = <K extends string>(l: Record<K, readonly [string, string]>, lang: "fr" | "en") => (Object.keys(l) as K[]).map((k) => [k, pick(l[k], lang)] as [K, string]);
@@ -22,13 +24,13 @@ export function CreateDeal({ commissionBps, defaultFeePayer, city }: { commissio
   const { t, lang } = useI18n();
   const router = useRouter();
   const { busy, error, fields, run, touch } = useSubmit();
-  const [step, setStep] = useState(0), [local, setLocal] = useState<Record<string, string>>({}), [restored, setRestored] = useState(false);
+  const [step, setStep] = useState(0), [local, setLocal] = useState<Record<string, string>>({}), [restored, setRestored] = useState<"" | "draft" | "price">("");
   const [v, set] = useState({ ...BLANK, feePayer: defaultFeePayer, sellerCity: city });
   const top = useRef<HTMLDivElement>(null);
   // Brouillon gardé sur l'appareil : une coupure ou un retour arrière ne fait rien perdre
-  useEffect(() => { try { const d = JSON.parse(localStorage.getItem(DRAFT) ?? "null"); if (d?.name) { set((o) => ({ ...o, ...d })); setRestored(true); } } catch { /* stockage bloqué */ } }, []);
+  useEffect(() => { try { const d = JSON.parse(localStorage.getItem(DRAFT) ?? "null"); if (d?.name || d?.price) { set((o) => ({ ...o, ...d })); setRestored(d.name ? "draft" : "price"); } } catch { /* stockage bloqué */ } }, []);
   useEffect(() => { try { if (v.name) localStorage.setItem(DRAFT, JSON.stringify(v)); } catch { /* stockage bloqué */ } }, [v]);
-  const reset = () => { try { localStorage.removeItem(DRAFT); } catch { /* stockage bloqué */ } set({ ...BLANK, feePayer: defaultFeePayer, sellerCity: city }); setRestored(false); go(0); };
+  const reset = () => { try { localStorage.removeItem(DRAFT); } catch { /* stockage bloqué */ } set({ ...BLANK, feePayer: defaultFeePayer, sellerCity: city }); setRestored(""); go(0); };
   const go = (n: number) => { setStep(n); setLocal({}); top.current?.scrollIntoView({ block: "start" }); };
   useEffect(() => { const k = Object.keys(error?.fields ?? {}); if (k.length) { const n = STEP_FIELDS.findIndex((f) => k.some((x) => f.includes(x))); if (n >= 0) setStep(n); } }, [error]);
 
@@ -56,11 +58,12 @@ export function CreateDeal({ commissionBps, defaultFeePayer, city }: { commissio
       <ol className="mb-5 grid grid-cols-3 gap-2">
         {steps.map((label, k) => (
           <li key={label}><button type="button" disabled={k > step} onClick={() => go(k)} aria-current={k === step ? "step" : undefined} className={`grid min-h-12 w-full content-center gap-1.5 text-left text-[0.95rem] font-semibold ${k <= step ? "text-ink" : "text-soft"}`}>
-            <span className="h-1.5 overflow-hidden rounded-full bg-line"><span className={`block h-full origin-left rounded-full bg-primary transition-transform duration-300 ease-settle ${k <= step ? "" : "scale-x-0"}`} /></span>{label}
+            <span className="h-1.5 overflow-hidden rounded-full bg-line"><span className={`block h-full origin-left rounded-full bg-ink transition-transform duration-300 ease-settle ${k <= step ? "" : "scale-x-0"}`} /></span>{label}
           </button></li>
         ))}
       </ol>
-      {restored && step === 0 && <div className="mb-4"><Notice title={t("Ton brouillon est là", "Your draft is here")}><button type="button" onClick={reset} className="min-h-11 font-semibold underline underline-offset-4">{t("Recommencer à zéro", "Start over")}</button></Notice></div>}
+      {restored === "price" && step === 0 && v.price && <div className="mb-4"><Notice title={`${t("Ton prix est gardé :", "Your price is kept:")} ${formatXaf(Number(v.price), lang)}`}>{t("Tu pourras le changer à l'étape suivante.", "You can change it in the next step.")}</Notice></div>}
+      {restored === "draft" && step === 0 && <div className="mb-4"><Notice title={t("Ton brouillon est là", "Your draft is here")}><button type="button" onClick={reset} className="min-h-11 font-semibold underline underline-offset-4">{t("Recommencer à zéro", "Start over")}</button></Notice></div>}
       <form noValidate className="grid gap-5" onSubmit={(e) => {
         e.preventDefault();
         const m = missing();
@@ -75,7 +78,7 @@ export function CreateDeal({ commissionBps, defaultFeePayer, city }: { commissio
           router.push(`/transactions/${r.id}?nouveau=1`); router.refresh();
         });
       }}>
-        <Card key={step} className="enter grid gap-4">
+        <div key={step} className="enter grid gap-5">
           <h2 className="text-xl">{steps[step]}</h2>
           {step === 0 && <>
             <PhotoPicker label="Photos" purpose="PRODUCT_PHOTO" ids={v.photoIds} onChange={(photoIds) => up({ photoIds })} hint={t("Jusqu'à 5 photos réelles du produit.", "Up to 5 real photos of the item.")} />
@@ -84,11 +87,11 @@ export function CreateDeal({ commissionBps, defaultFeePayer, city }: { commissio
             <Area label="Description" maxLength={2000} hint={t("Dis l'état réel, les défauts et ce qui est inclus.", "State the real condition, any defects and what is included.")} {...txt("description")} />
           </>}
           {step === 1 && <>
-            <Field label={t("Prix du produit", "Item price")} inputMode="numeric" suffix="FCFA" value={spaced(v.price)} error={wrong.priceXaf} onChange={(e) => up({ price: digits(e.target.value) })} />
+            <Field label={t("Prix du produit", "Item price")} inputMode="numeric" suffix="FCFA" value={spaced(v.price)} error={wrong.priceXaf} hint={quote ? amountWords(Number(v.price), lang) : undefined} onChange={(e) => up({ price: digits(e.target.value) })} />
             <Field label={t("Frais de livraison (facultatif)", "Delivery fee (optional)")} inputMode="numeric" suffix="FCFA" value={spaced(v.delivery)} error={wrong.deliveryFeeXaf} onChange={(e) => up({ delivery: digits(e.target.value) })} />
             <Choices<FeePayer> legend={t("Qui paie la commission ?", "Who pays the fee?")} value={v.feePayer} onChange={(feePayer) => up({ feePayer })} error={wrong.feePayer}
               options={[{ value: "BUYER", label: t("L'acheteur", "The buyer") }, { value: "SELLER", label: t("Moi, le vendeur", "Me, the seller") }, { value: "SPLIT", label: t("Moitié-moitié", "Half each") }]} />
-            {quote && <div className="enter rounded-2xl bg-sunken px-4 py-1"><Breakdown a={{ ...quote, feePayer: v.feePayer }} lang={lang} t={t} view="ALL" /></div>}
+            {quote && <div className="enter rounded-sheet bg-sunken px-4 py-1"><Breakdown a={{ ...quote, feePayer: v.feePayer }} lang={lang} t={t} view="ALL" /></div>}
           </>}
           {step === 2 && <>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -99,10 +102,10 @@ export function CreateDeal({ commissionBps, defaultFeePayer, city }: { commissio
             <Area label={t("Conditions de réception", "Conditions on delivery")} hint={t("Ce que l'acheteur doit vérifier avant de confirmer.", "What the buyer must check before confirming.")} placeholder={t("Ex. vérifier que l'écran s'allume et que le chargeur est présent.", "E.g. check the screen turns on and the charger is included.")} maxLength={1000} {...txt("receiptConditions")} />
             <Field label={t("Email de l'acheteur (facultatif)", "Buyer's email (optional)")} type="email" autoCapitalize="none" hint={t("Sinon, tu partageras le lien toi-même.", "Otherwise, you will share the link yourself.")} {...txt("invitedEmail")} />
           </>}
-        </Card>
+        </div>
         <FormError error={error ?? (Object.keys(local).length ? new ApiError(t("Vérifie les champs signalés.", "Check the highlighted fields."), "LOCAL", local) : null)} />
         <Button busy={busy}>{step < 2 ? t("Continuer", "Continue") : t("Créer la transaction", "Create the deal")}</Button>
-        {step > 0 && <button type="button" onClick={() => go(step - 1)} className="min-h-11 font-semibold text-primary-strong underline underline-offset-4">{t("Revenir en arrière", "Go back")}</button>}
+        {step > 0 && <button type="button" onClick={() => go(step - 1)} className="min-h-11 font-semibold underline underline-offset-4">{t("Revenir en arrière", "Go back")}</button>}
       </form>
     </div>
   );
@@ -116,22 +119,21 @@ export function ShareLink({ id, url, status, product, price, expires }: { id: st
   const text = `${t("Voici ma vente sur TrustDeal", "Here is my deal on TrustDeal")} : ${product}, ${price}. ${t("Regarde le produit et les conditions ici", "See the item and terms here")} : ${url}`;
   const renew = () => run(async (call) => { await call(`/transactions/${id}/invitation`, { body: {} }); router.refresh(); });
   if (status !== "ACTIVE")
-    return <Card className="grid gap-3 ring-2 ring-primary"><h2 className="text-xl">{t("Envoie le lien à ton acheteur", "Send the link to your buyer")}</h2><Notice tone="amber">{status === "EXPIRED" ? t("Le lien a expiré.", "The link has expired.") : t("Le lien est désactivé.", "The link is disabled.")}</Notice><FormError error={error} /><Button busy={busy} onClick={renew}>{t("Créer un nouveau lien", "Create a new link")}</Button></Card>;
+    return <section className="grid gap-3 rounded-sheet bg-primary-soft p-4 sm:p-5"><h2 className="text-xl">{t("Envoie le lien à ton acheteur", "Send the link to your buyer")}</h2><Notice tone="amber">{status === "EXPIRED" ? t("Le lien a expiré.", "The link has expired.") : t("Le lien est désactivé.", "The link is disabled.")}</Notice><FormError error={error} /><Button busy={busy} onClick={renew}>{t("Créer un nouveau lien", "Create a new link")}</Button></section>;
   return (
-    <Card className="grid gap-3 ring-2 ring-primary">
-      <h2 className="text-xl">{t("Envoie le lien à ton acheteur", "Send the link to your buyer")}</h2>
-      <p className="text-soft">{t("Il doit accepter les conditions avant de payer. Lien valable jusqu'au", "They must accept the terms before paying. Link valid until")} {expires}.</p>
+    <section className="grid gap-3 rounded-sheet bg-primary-soft p-4 sm:p-5">
+      <div><h2 className="text-xl">{t("Envoie le lien à ton acheteur", "Send the link to your buyer")}</h2><p className="mt-1">{t("Il accepte les conditions, puis il paie.", "They accept the terms, then they pay.")}</p></div>
       <a href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer" className={buttonClass("safe")}><MessageCircle className="size-5" aria-hidden />{t("Partager sur WhatsApp", "Share on WhatsApp")}</a>
-      <Button variant="secondary" onClick={async () => { try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2500); } catch { window.prompt(t("Copie ce lien", "Copy this link"), url); } }}>
+      <Button variant="ghost" className="border-primary-strong" onClick={async () => { try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2500); } catch { window.prompt(t("Copie ce lien", "Copy this link"), url); } }}>
         {copied ? <CheckIcon className="pop size-5" /> : <Copy className="size-5" />}{copied ? t("Lien copié", "Link copied") : t("Copier le lien", "Copy link")}
       </Button>
-      <p className="rounded-2xl bg-sunken px-3.5 py-3 text-[0.95rem] break-all text-soft">{url}</p>
+      <div className="rounded-sheet bg-surface px-3.5 py-3 text-[0.95rem] text-soft"><p className="break-all">{url}</p><p className="mt-1 font-semibold">{t("Valable jusqu'au", "Valid until")} {expires}</p></div>
       <FormError error={error} />
-      <details><summary className="flex min-h-11 items-center font-semibold text-primary-strong">{t("Plus d'options", "More options")}</summary><div className="mt-2 grid grid-cols-2 gap-3">
+      <details><summary className="flex min-h-11 items-center font-semibold text-primary-strong">{t("Plus d'options", "More options")}</summary><div className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-3">
         <Button variant="ghost" busy={busy} onClick={renew}>{t("Changer le lien", "Replace link")}</Button>
         <Button variant="ghost" busy={busy} onClick={() => run(async (call) => { await call(`/transactions/${id}/invitation`, { method: "DELETE" }); router.refresh(); })}>{t("Désactiver", "Disable")}</Button>
       </div></details>
-    </Card>
+    </section>
   );
 }
 
@@ -167,7 +169,7 @@ export function PayForm({ id, amount, demo }: { id: string; amount: number; demo
         options={entries(METHOD, lang).map(([value, label]) => ({ value, label, detail: demo ? t("Simulation, sans lien avec l'opérateur", "Simulation, not connected to the operator") : undefined }))} />
       <Field label={t("Numéro qui paie", "Paying number")} type="tel" value={phone} error={fields.phone} onChange={(e) => setPhone(e.target.value)} hint={demo ? t("En démo, garde ce numéro fictif.", "In demo mode, keep this fake number.") : undefined} />
       <FormError error={error} />
-      <Button busy={busy}>{demo ? t("Payer en démo", "Pay (demo)") : t("Payer", "Pay")} {formatXaf(amount, lang)}</Button>
+      <div><Button busy={busy} className="w-full">{demo ? t("Payer en démo", "Pay (demo)") : t("Payer", "Pay")} {formatXaf(amount, lang)}</Button><p className="mt-2 text-center text-soft">{amountWords(amount, lang)}</p></div>
     </form>
   );
 }
@@ -218,16 +220,25 @@ export function ShipForm({ id }: { id: string }) {
   );
 }
 
-export function ReceiveForm({ id }: { id: string }) {
+export function ReceiveForm({ id, seed }: { id: string; seed: string }) {
   const { t } = useI18n();
   const router = useRouter();
-  const { busy, error, fields, run } = useSubmit();
-  const [ok, setOk] = useState(false);
+  const { busy, error, fields, run, setError } = useSubmit();
+  const [ok, setOk] = useState(false), [paid, setPaid] = useState(false);
+  const check = (v: boolean) => { setOk(v); setError(null); };
   return (
-    <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); void run(async (call) => { await call(`/transactions/${id}/receive`, { body: { confirmConform: ok } }); router.push(`/transactions/${id}`); router.refresh(); }); }}>
-      <Check checked={ok} onChange={setOk} error={fields.confirmConform}>{t("J'ai le produit en main, je l'ai vérifié et il est conforme.", "I have the item in hand, I checked it and it is as described.")}</Check>
+    <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); void run(async (call) => {
+      await call(`/transactions/${id}/receive`, { body: { confirmConform: ok } });
+      setPaid(true);
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) await new Promise((r) => setTimeout(r, 900)); // le temps de voir la pièce partir
+      router.push(`/transactions/${id}`); router.refresh();
+    }); }}>
+      <div><JoinHalves seed={seed} joined={ok} paid={paid} onJoin={() => check(true)} />
+        <p className="text-center font-semibold text-balance" aria-hidden>{ok ? t("Le sceau est complet", "The seal is complete") : t("Rapproche les deux moitiés, ou coche la case", "Bring the two halves together, or tick the box")}</p></div>
+      <Check checked={ok} onChange={check} error={fields.confirmConform}>{t("J'ai le produit en main, je l'ai vérifié et il est conforme.", "I have the item in hand, I checked it and it is as described.")}</Check>
+      <Notice tone="amber" title={t("Cette action est définitive", "This cannot be undone")}>{t("Le vendeur sera payé et tu ne pourras plus ouvrir de litige.", "The seller will be paid and you will no longer be able to open a dispute.")}</Notice>
       <FormError error={error} />
-      <Button variant="safe" busy={busy}>{t("Confirmer la réception", "Confirm delivery")}</Button>
+      <Button busy={busy || paid}>{t("Confirmer la réception", "Confirm delivery")}</Button>
     </form>
   );
 }
@@ -243,7 +254,7 @@ export function CancelDeal({ id }: { id: string }) {
       <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); void run(async (call) => { await call(`/transactions/${id}/cancel`, { body: { reason } }); router.refresh(); }); }}>
         <Field label={t("Pourquoi annules-tu ?", "Why are you cancelling?")} hint={t("L'autre personne sera prévenue. L'annulation est définitive.", "The other person will be told. Cancelling is final.")} value={reason} error={fields.reason} onChange={(e) => setReason(e.target.value)} />
         <FormError error={error} />
-        <div className="grid grid-cols-2 gap-3"><Button type="button" variant="ghost" onClick={() => setOpen(false)}>{t("Retour", "Back")}</Button><Button variant="danger" busy={busy}>{t("Annuler la transaction", "Cancel the deal")}</Button></div>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-3"><Button type="button" variant="ghost" onClick={() => setOpen(false)}>{t("Retour", "Back")}</Button><Button variant="danger" busy={busy}>{t("Annuler la transaction", "Cancel the deal")}</Button></div>
       </form>
     </Card>
   );
@@ -291,7 +302,7 @@ export function ReviewForm({ id, seller }: { id: string; seller: string }) {
         <h2 className="text-xl">{t("Comment ça s'est passé avec", "How did it go with")} {seller} ?</h2>
         <div role="radiogroup" aria-label={t("Note sur 5", "Rating out of 5")} className="flex gap-1">
           {[1, 2, 3, 4, 5].map((n) => (
-            <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n}/5`} onClick={() => setRating(n)} className="grid size-12 place-items-center rounded-xl text-primary"><Star key={`${n <= rating}`} className={`size-8 ${n <= rating ? "pop" : ""}`} style={{ animationDelay: `${n * 45}ms` }} fill={n <= rating ? "currentColor" : "none"} /></button>
+            <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n}/5`} onClick={() => setRating(n)} className="grid size-12 place-items-center rounded-box text-primary"><Star key={`${n <= rating}`} className={`size-8 ${n <= rating ? "pop" : ""}`} style={{ animationDelay: `${n * 45}ms` }} fill={n <= rating ? "currentColor" : "none"} /></button>
           ))}
         </div>
         {fields.rating && <p role="alert" className="font-semibold text-alert-ink">{fields.rating}</p>}

@@ -34,3 +34,6 @@ export const IN_PROGRESS: readonly S[] = [
 ];
 /** Statuts où l'argent est détenu par le prestataire de paiement. */
 export const FUNDS_HELD: readonly S[] = ["PAYMENT_CONFIRMED", "SHIPMENT_AUTHORIZED", "SHIPPED", "RECEIVED", "DISPUTED"];
+
+/** Rencontre en personne : le paiement est gardé et le produit n'est pas encore reçu. */
+export const canMeet = (s: S) => s === "SHIPMENT_AUTHORIZED" || s === "SHIPPED";

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { PaymentWatcher } from "@/components/deal-actions";
-import { TrustShield } from "@/components/trust-shield";
+import { DealSeal } from "@/components/seal";
 import { ButtonLink, Card, Rows } from "@/components/ui";
 import { isDemoMode } from "@/lib/env";
 import { formatDateTime, formatXaf } from "@/lib/format";
@@ -21,10 +21,11 @@ export default async function Page({ params }: { params: Promise<{ id: string; p
   if (p.transactionId !== d.id || p.kind !== "COLLECTION") notFound();
   const pending = p.status === "PROCESSING" || p.status === "CREATED", ok = p.status === "CONFIRMED";
   return (
-    <div className="grid gap-5">
+    <div className={`${d.role === "BUYER" ? "as-buyer" : "as-seller"} grid gap-6`}>
       <div className="pt-4 text-center" role="status">
-        <TrustShield size={168} right={!pending} state={pending ? "busy" : ok ? "ok" : "error"} className="mx-auto" />
-        <h1 className="mt-1 text-3xl">{pending ? t("Vérification du paiement", "Checking the payment") : ok ? t("Paiement confirmé", "Payment confirmed") : t("Paiement non abouti", "Payment did not go through")}</h1>
+        {/* Le sceau de cette vente : la pièce avance vers le partenaire, y reste, ou revient chez l'acheteur */}
+        <DealSeal key={p.status} seed={d.reference} status={pending ? "PAYMENT_PROCESSING" : ok ? (d.status === "AWAITING_PAYMENT" ? "PAYMENT_CONFIRMED" : d.status) : "AWAITING_PAYMENT"} mood={pending ? "busy" : ok ? "idle" : "error"} className="mx-auto size-48" />
+        <h1 className="mt-6 text-3xl">{pending ? t("Vérification du paiement", "Checking the payment") : ok ? t("Paiement confirmé", "Payment confirmed") : t("Paiement non abouti", "Payment did not go through")}</h1>
         <p className="mx-auto mt-2 max-w-sm text-soft">{pending ? t("Nous attendons la réponse du partenaire de paiement. Tu peux fermer cette page.", "We are waiting for the payment partner. You can close this page.") : ok ? t("L'argent est gardé par le partenaire. Le vendeur peut expédier.", "The partner is holding the money. The seller can ship.") : t("Rien n'a été débité pour cet essai.", "Nothing was charged for this attempt.")}</p>
       </div>
       {pending && d.role === "BUYER" && <PaymentWatcher paymentId={p.id} simulate={p.isSandbox && isDemoMode()} />}

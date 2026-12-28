@@ -22,7 +22,7 @@ export function ProfileForm({ initial }: { initial: { firstName: string; lastNam
   const f = (k: keyof typeof v) => ({ value: v[k], error: fields[k], onChange: (e: { target: { value: string } }) => { setOk(false); set({ ...v, [k]: e.target.value }); } });
   return (
     <form noValidate className="grid gap-4" onSubmit={(e) => { e.preventDefault(); void run(async (call) => { await call("/me", { method: "PATCH", body: v }); setOk(true); router.refresh(); }); }}>
-      <div className="grid grid-cols-2 gap-3"><Field label={t("Prénom", "First name")} {...f("firstName")} /><Field label={t("Nom", "Last name")} {...f("lastName")} /></div>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-x-3 gap-y-4"><Field label={t("Prénom", "First name")} {...f("firstName")} /><Field label={t("Nom", "Last name")} {...f("lastName")} /></div>
       <Field label={t("Ville", "City")} {...f("city")} />
       <Area label={t("Présentation", "About you")} rows={2} maxLength={300} {...f("bio")} />
       <FormError error={error} />{ok && <Notice tone="green">{t("Profil enregistré.", "Profile saved.")}</Notice>}
@@ -103,7 +103,7 @@ export function DeleteAccount() {
       <Notice tone="red" title={t("Suppression définitive", "Permanent deletion")}>{t("Ton nom, ton email et ton téléphone sont effacés. L'historique des paiements reste, sans ton nom.", "Your name, email and phone are erased. Payment history remains, without your name.")}</Notice>
       <Field label={t("Mot de passe", "Password")} type="password" autoComplete="current-password" value={password} onChange={(e) => setP(e.target.value)} />
       <FormError error={error} />
-      <div className="grid grid-cols-2 gap-3"><Button type="button" variant="ghost" onClick={() => setOpen(false)}>{t("Garder mon compte", "Keep my account")}</Button><Button variant="danger" busy={busy}>{t("Supprimer", "Delete")}</Button></div>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-3"><Button type="button" variant="ghost" onClick={() => setOpen(false)}>{t("Garder mon compte", "Keep my account")}</Button><Button variant="danger" busy={busy}>{t("Supprimer", "Delete")}</Button></div>
     </form>
   );
 }
@@ -115,7 +115,7 @@ export function MarkAllRead() {
 }
 export function NotificationLink({ id, href, unread, children }: { id: string; href: string; unread: boolean; children: React.ReactNode }) {
   const router = useRouter();
-  return <a href={href} onClick={(e) => { e.preventDefault(); void (async () => { if (unread) await fetch("/api/v1/notifications/read", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) }).catch(() => {}); router.push(href); router.refresh(); })(); }} className={`block rounded-xl border p-4 ${unread ? "border-primary bg-surface" : "border-line"}`}>{children}</a>;
+  return <a href={href} onClick={(e) => { e.preventDefault(); void (async () => { if (unread) await fetch("/api/v1/notifications/read", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) }).catch(() => {}); router.push(href); router.refresh(); })(); }} className={`relative block py-4 pr-1 transition-colors hover:bg-sunken/60 ${unread ? "pl-5 before:absolute before:top-[1.45rem] before:left-0 before:size-2.5 before:rounded-full before:bg-ink" : ""}`}>{children}</a>;
 }
 export function ReportForm({ transactionId, score }: { transactionId?: string; score: boolean }) {
   const { t, lang } = useI18n();

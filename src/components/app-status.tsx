@@ -2,7 +2,7 @@
 import { Download, RefreshCw, WifiOff } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useI18n } from "./i18n-provider";
-import { Button, Card } from "./ui";
+import { Button } from "./ui";
 
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 let installEvent: InstallEvent | null = null;
@@ -34,9 +34,9 @@ export function AppStatus() {
   }, []);
   if (isOnline && !fresh) return null;
   return (
-    <div role="status" className="enter fixed inset-x-3 top-3 z-30 mx-auto flex max-w-md items-center gap-3 rounded-2xl bg-ink px-4 py-2.5 text-page shadow-dock">
+    <div role="status" className="enter fixed inset-x-3 top-3 z-30 mx-auto flex max-w-md items-center gap-3 rounded-box bg-ink px-4 py-2.5 text-page ring-4 ring-page">
       {!isOnline ? <><WifiOff className="size-5 shrink-0" aria-hidden /><span>{t("Hors connexion. Rien n'est perdu, reviens quand le réseau est là.", "You are offline. Nothing is lost, come back when the network returns.")}</span></>
-        : <><RefreshCw className="size-5 shrink-0" aria-hidden /><span className="flex-1">{t("Une nouvelle version est prête.", "A new version is ready.")}</span><button type="button" onClick={() => location.reload()} className="min-h-11 rounded-xl px-2 font-bold underline underline-offset-4">{t("Actualiser", "Refresh")}</button></>}
+        : <><RefreshCw className="size-5 shrink-0" aria-hidden /><span className="flex-1">{t("Une nouvelle version est prête.", "A new version is ready.")}</span><button type="button" onClick={() => location.reload()} className="min-h-11 rounded-box px-2 font-bold underline underline-offset-4">{t("Actualiser", "Refresh")}</button></>}
     </div>
   );
 }
@@ -50,10 +50,10 @@ export function InstallApp() {
   useEffect(() => setIos(/iPhone|iPad/.test(navigator.userAgent) && !matchMedia("(display-mode: standalone)").matches), []);
   if (!event && !ios) return null;
   return (
-    <Card className="grid gap-3">
-      <div><h2 className="text-xl">{t("Mets TrustDeal sur ton écran d'accueil", "Put TrustDeal on your home screen")}</h2><p className="mt-1 text-soft">{t("Il s'ouvre comme une application, sans passer par un magasin.", "It opens like an app, with no app store.")}</p></div>
-      {event ? <Button variant="secondary" onClick={async () => { await event.prompt(); await event.userChoice; publish(null); }}><Download className="size-5" aria-hidden />{t("Installer l'application", "Install the app")}</Button>
+    <section className="grid gap-3 rounded-sheet bg-primary-soft p-5">
+      <div><h2 className="text-xl">{t("Mets TrustDeal sur ton écran d'accueil", "Put TrustDeal on your home screen")}</h2><p className="mt-1">{t("Il s'ouvre comme une application, sans passer par un magasin.", "It opens like an app, with no app store.")}</p></div>
+      {event ? <Button onClick={async () => { await event.prompt(); await event.userChoice; publish(null); }}><Download className="size-5" aria-hidden />{t("Installer l'application", "Install the app")}</Button>
         : <p className="font-semibold">{t("Dans Safari, touche Partager, puis « Sur l'écran d'accueil ».", "In Safari, tap Share, then “Add to Home Screen”.")}</p>}
-    </Card>
+    </section>
   );
 }

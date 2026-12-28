@@ -13,6 +13,7 @@ const config: NextConfig = {
       "@electric-sql", "@opennextjs", "@cloudflare", "@aws-sdk", "@aws-crypto", "@smithy", "@tailwindcss", "@vitest", "@esbuild", "@rolldown", "@oxc-project", "@visx", "@radix-ui", "@ast-grep", "d3-*",
     ].map((d) => `./node_modules/${d}/**`),
   },
+  outputFileTracingIncludes: { "/**/opengraph-image": ["./src/fonts/*.ttf"] }, // polices de l'aperçu WhatsApp
   serverExternalPackages: ["sharp", "pg", "nodemailer", "@node-rs/argon2"],
   async headers() {
     return [{

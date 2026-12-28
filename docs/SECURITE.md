@@ -19,6 +19,11 @@ Contrôle fait avec les listes de « Build with AI » (modules 14, 20, 23 et 24)
 
 Accès aux seules ventes de l'utilisateur, UUID, contrôle de l'origine, politique de contenu, cookies protégés, requêtes paramétrées, texte affiché sans exécution, fichiers sensibles introuvables, webhooks signés et uniques, montant revérifié, RLS sur toutes les tables, aucun secret dans l'historique Git, aucune vulnérabilité connue dans `npm audit`.
 
+## Ajouté le 28 décembre 2026
+
+- **Rencontre** : code à 4 chiffres pour une remise en main propre. Un tiers reçoit 404, une vente sans paiement gardé reçoit 409 (testés). Limite : il prouve l'accès aux comptes, pas l'identité. Quelqu'un qui a volé un téléphone déverrouillé passerait ce contrôle.
+- **Aperçu WhatsApp** : l'image contient le produit et le prix, déjà visibles par toute personne qui a le lien. Aucun nom.
+
 ## Encore ouvert
 
 - **CAPTCHA** : absent. Il faut un compte chez un fournisseur.

@@ -15,23 +15,33 @@
 
 ## Jetons réels du site (prioritaires sur le reste de ce fichier)
 
-Source : `src/app/globals.css`. Le reste du fichier est la proposition d'origine du skill.
+Source : `src/app/globals.css`. Le reste du fichier est la proposition d'origine du skill, gardée pour mémoire.
+Idée : **le papier d'un billet le jour, le même papier sous la lampe la nuit** (`.lamp`, aussi utilisable sur une seule section).
 
 | Rôle | Jeton | Clair | Sombre |
 |---|---|---|---|
-| Fond de page, `surface-1` | `page` | `#F8FAFC` | `#050A18` |
-| Carte, `surface-2` | `surface` | `#FFFFFF` | `#0E1830` |
-| Zone en creux, `surface-3` | `sunken` | `#E9EEF6` | `#18243F` |
-| Bande forte | `hero` | `#0B1733` | `#0F1D3F` |
-| Texte, texte secondaire | `ink`, `soft` | `#0B1733`, `#475569` | `#F8FAFC`, `#A9B8D2` |
-| Action | `primary` | `#1B4FD8` | `#2F62E6` |
-| Succès, attente, erreur | `safe-ink`, `wait-ink`, `alert-ink` | `#116932`, `#7F4A05`, `#B01C1C` | `#7CE3A4`, `#F7CD72`, `#FFA8A8` |
-| Argent (pièce) | `--coin` | `#F0B93A` | `#F0B93A` |
+| Papier de la page, `surface-1` | `page` | `#EEF2EF` | `#070E20` |
+| Feuille, `surface-2` | `surface` | `#FFFFFF` | `#0D1730` |
+| Zone en creux, `surface-3` | `sunken` | `#E0E8E4` | `#152241` |
+| Texte, texte secondaire | `ink`, `soft` | `#0B1733`, `#44546A` | `#EEF4FF`, `#A7B6D3` |
+| Filet, bord de champ | `line`, `field` | `#C9D5D0`, `#6B7D94` | `#263760`, `#6C7FA3` |
+| Acheteur | `buyer`, `buyer-ink`, `buyer-soft`, `buyer-ground` | `#1B4FD8`, `#1A44B8`, `#E2EBFD`, `#DFE9F8` | `#2F62E6`, `#9BBCFF`, `#12275A`, `#0A1838` |
+| Vendeur, et « c'est bon » | `safe`, `safe-ink`, `safe-soft`, `seller-ground` | `#11763A`, `#0D6431`, `#DCF1E4`, `#DCEFE2` | `#15803D`, `#7CE6A6`, `#0C332A`, `#081F26` |
+| Action neutre | `primary`, `on-primary` | encre `#0B1733`, blanc | `#EEF4FF`, encre |
+| Attente, erreur | `wait-ink`, `alert-ink` | `#7A4704`, `#A81818` | `#F7CD72`, `#FFACA6` |
+| Argent (pièce) | `coin` | `#F0B93A` | `#F0B93A` |
 
-- **Titres du site public** : `text-display` (2,35 à 4,4 rem) et `text-title` (1,8 à 3 rem), fluides. Écrans du compte : tailles fixes.
-- **Espacement** : base 4 px. Conteneur public et compte : 72 rem. Texte : 34 rem au plus.
-- **Mouvement** : gestes 120 à 220 ms, vues 220 à 400 ms, courbe `--settle`. Au défilement : GSAP `scrub`, sans courbe.
-- **Une seule surface** : pas de cadre dans une carte ; séparer par une ligne ou de l'espace.
+`tests/seal.test.ts` lit ces couleurs dans le CSS et refuse un contraste insuffisant, dans les deux thèmes.
+
+- **Une couleur, un sens** : bleu l'acheteur, vert le vendeur, or l'argent, rouge un blocage, encre tout le reste. Sur une page de vente, `.as-buyer` ou `.as-seller` donne aux actions la couleur de la personne connectée. La couleur n'est jamais seule : un mot l'accompagne.
+- **Pastille de statut** : sa couleur dit à qui c'est le tour (`STATUS_TONE`).
+- **Formes** : ce qui se lit est droit comme un papier (`rounded-sheet`, 8 px), ce qui se remplit est un peu arrondi (`rounded-box`, 12 px), ce qui se touche est rond comme la pièce (`rounded-full`).
+- **Surfaces** : filets à l'encre (`Section`) avant les cadres. Aucune ombre, aucun flou, aucun dégradé.
+- **Titres et montants** : « TrustDeal Titre » (Archivo, 760, largeur 106 %), chiffres tabulaires. **Texte** : « TrustDeal Texte » (IBM Plex Sans). Fabrication : `scripts/build-fonts.py`, 58 Ko les deux.
+- **Échelle publique** : `text-title` de 1,75 à 3 rem, titre d'accueil calé sur la largeur libre. Écrans du compte : tailles fixes.
+- **Espacement** : base 4 px. Conteneur : 72 rem, premier écran 96 rem. Texte : 34 rem au plus.
+- **Mouvement** : gestes 120 à 220 ms, vues 220 à 400 ms, sceau 700 à 900 ms, courbe `--settle`. Au défilement : GSAP `scrub`, sans courbe.
+- **Grille** : `.grid` vaut une colonne qui ne dépasse jamais l'écran ; vérifié avec un texte à 200 %.
 
 ---
 

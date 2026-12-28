@@ -12,7 +12,7 @@ export function LangSwitch({ onChange }: { onChange?: (l: "FR" | "EN") => void }
   const router = useRouter();
   const next = lang === "fr" ? "en" : "fr";
   return (
-    <button type="button" lang={next} onClick={() => { save(LANG_COOKIE, next); onChange?.(next === "en" ? "EN" : "FR"); router.refresh(); }} className="min-h-12 rounded-xl px-3 font-semibold text-primary-strong transition-colors duration-200 active:bg-primary-soft">
+    <button type="button" lang={next} onClick={() => { save(LANG_COOKIE, next); onChange?.(next === "en" ? "EN" : "FR"); router.refresh(); }} className="min-h-12 rounded-full px-3 font-semibold transition-colors duration-200 hover:bg-ink/5 active:bg-ink/10">
       {next === "en" ? "English" : "Français"}
     </button>
   );
@@ -49,12 +49,12 @@ function useTheme() {
   return v;
 }
 /** Bouton rapide clair / sombre, présent sur tous les écrans. L'icône suit le thème sans attendre le script. */
-export function ThemeToggle({ className = "text-primary-strong" }: { className?: string }) {
+export function ThemeToggle({ className = "" }: { className?: string }) {
   const { t } = useI18n();
   const v = useTheme();
   return (
     <button type="button" onClick={(e) => apply(isDark() ? "light" : "dark", e.currentTarget)} aria-label={v?.dark ? t("Activer le fond clair", "Use light background") : t("Activer le fond sombre", "Use dark background")}
-      className={`grid size-12 shrink-0 place-items-center rounded-xl transition duration-200 active:scale-95 ${className}`}>
+      className={`grid size-12 shrink-0 place-items-center rounded-full transition duration-200 hover:bg-ink/5 active:scale-95 ${className}`}>
       <Moon className="size-6 dark:hidden" aria-hidden /><Sun className="hidden size-6 dark:block" aria-hidden />
     </button>
   );
@@ -65,11 +65,11 @@ export function ThemeChoice() {
   const options = [["auto", t("Auto", "Auto"), Monitor], ["light", t("Clair", "Light"), Sun], ["dark", t("Sombre", "Dark"), Moon]] as const;
   return (
     <fieldset>
-      <legend className="text-lg font-bold">{t("Fond", "Background")}</legend>
+      <legend className="font-display text-lg font-bold">{t("Fond", "Background")}</legend>
       <p className="mb-3 text-soft">{t("Auto suit le réglage de ton téléphone.", "Auto follows your phone's setting.")}</p>
       <div className="grid grid-cols-3 gap-2">
         {options.map(([k, label, Icon]) => (
-          <label key={k} className={`grid min-h-20 cursor-pointer content-center justify-items-center gap-1.5 rounded-2xl border-2 font-semibold transition duration-200 active:scale-[0.98] has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary ${v?.theme === k ? "border-primary bg-primary-soft text-primary-strong" : "border-line text-soft"}`}>
+          <label key={k} className={`grid min-h-20 cursor-pointer content-center justify-items-center gap-1.5 rounded-box border-2 font-semibold transition duration-200 active:scale-[0.98] has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary-strong ${v?.theme === k ? "border-ink bg-surface" : "border-line text-soft"}`}>
             <input type="radio" name="theme" checked={v?.theme === k} onChange={(e) => apply(k, e.currentTarget.parentElement!)} className="sr-only" />
             <Icon className="size-6" aria-hidden />{label}
           </label>

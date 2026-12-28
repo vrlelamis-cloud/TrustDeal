@@ -18,7 +18,7 @@ export function PasswordGate() {
   }, []);
   const close = (ok: boolean) => { answer.current?.(ok); answer.current = null; setPassword(""); setError(null); dialog.current?.close(); };
   return (
-    <dialog ref={dialog} onClose={() => close(false)} aria-labelledby="gate-title" className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-[1.5rem] bg-surface p-5 text-ink shadow-dock backdrop:bg-navy/70">
+    <dialog ref={dialog} onClose={() => close(false)} aria-labelledby="gate-title" className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-sheet border border-line bg-surface p-5 text-ink backdrop:bg-navy/75">
       <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); void run(async (call) => { await call("/me/confirm", { body: { password } }); close(true); }); }}>
         <div><h2 id="gate-title" className="text-xl">{t("Confirme avec ton mot de passe", "Confirm with your password")}</h2><p className="mt-1 text-soft">{t("Cette action est sensible. Tu ne le referas pas pendant 10 minutes.", "This action is sensitive. You will not be asked again for 10 minutes.")}</p></div>
         <Field label={t("Mot de passe actuel", "Current password")} type="password" autoComplete="current-password" icon={<Lock />} value={password} error={fields.password} onChange={(e) => { setPassword(e.target.value); setError(null); }} />

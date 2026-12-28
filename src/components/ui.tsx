@@ -4,19 +4,19 @@ import { ChevronLeft, Loader2 } from "lucide-react";
 import type { TransactionStatus } from "@/generated/prisma/enums";
 import type { Lang } from "@/lib/i18n";
 import { pick, STATUS, STATUS_TONE } from "@/lib/labels";
-import { TrustShield } from "./trust-shield";
+import { Seal } from "./seal";
 
 const VARIANT = {
-  primary: "bg-primary text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.22),0_8px_18px_-8px_rgb(20_86_217/0.7)] hover:brightness-110",
-  safe: "bg-confirm text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.22),0_8px_18px_-8px_rgb(21_128_61/0.7)] hover:brightness-110",
-  danger: "bg-alert text-white hover:brightness-110",
-  secondary: "bg-primary-soft text-primary-strong hover:brightness-95",
-  ghost: "border border-field/60 text-ink hover:bg-sunken",
-  light: "bg-white text-navy hover:bg-mist",
+  primary: "bg-primary text-on-primary hover:bg-primary-press",
+  safe: "bg-safe text-white hover:bg-safe-press",
+  danger: "bg-alert text-white hover:brightness-90",
+  secondary: "border-[1.5px] border-primary-strong text-primary-strong hover:bg-primary-soft",
+  ghost: "border border-field text-ink hover:bg-sunken",
 };
 export type Variant = keyof typeof VARIANT;
+/** Ce qui se touche est rond, comme la pièce. */
 export const buttonClass = (v: Variant = "primary", extra = "") =>
-  `inline-flex min-h-13 items-center justify-center gap-2 rounded-2xl px-5 py-2.5 text-center font-semibold transition duration-200 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-55 ${VARIANT[v]} ${extra}`;
+  `inline-flex min-h-13 items-center justify-center gap-2 rounded-full px-6 py-2.5 text-center font-semibold transition duration-200 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-55 ${VARIANT[v]} ${extra}`;
 
 export function Button({ variant = "primary", busy, className = "", children, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; busy?: boolean }) {
   return (
@@ -34,41 +34,48 @@ export const Card = ({ children, className = "" }: { children: ReactNode; classN
   <section className={`panel p-5 ${className}`}>{children}</section>
 );
 
-export function PageTitle({ title, back, backLabel, children }: { title: string; back?: string; backLabel?: string; children?: ReactNode }) {
+/** Rubrique d'un document : un filet à l'encre, un titre, et rien autour. */
+export const Section = ({ title, children, className = "" }: { title: string; children: ReactNode; className?: string }) => (
+  <section className={`border-t-2 border-ink pt-3 ${className}`}><h2 className="text-xl">{title}</h2>{children}</section>
+);
+
+/** `small` : pour un titre écrit par une personne (nom de produit), souvent long. */
+export function PageTitle({ title, back, backLabel, small, children }: { title: string; back?: string; backLabel?: string; small?: boolean; children?: ReactNode }) {
   return (
-    <header className="mb-5">
+    <header className={`mb-5 ${back ? "max-md:-mt-3" : ""}`}>
       {back && (
-        <Link href={back} className="-ml-2 mb-1 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 font-semibold text-primary-strong">
+        <Link href={back} className="-ml-2 mb-1 inline-flex min-h-11 items-center gap-1 rounded-full pr-3 pl-1 font-semibold text-soft hover:text-ink">
           <ChevronLeft className="size-5" aria-hidden />{backLabel}
         </Link>
       )}
-      <h1 className="text-[2rem]">{title}</h1>
-      {children && <div className="mt-1.5 max-w-prose text-soft">{children}</div>}
+      <h1 className={`wrap-break-word ${small ? "text-[1.6rem] sm:text-[1.9rem]" : "text-[1.9rem]"}`}>{title}</h1>
+      {children && <div className="mt-1.5 max-w-prose wrap-anywhere text-soft">{children}</div>}
     </header>
   );
 }
 
 const TONE = {
-  blue: "bg-primary-soft text-primary-strong", green: "bg-safe-soft text-safe-ink", red: "bg-alert-soft text-alert-ink",
+  blue: "bg-buyer-soft text-buyer-ink", green: "bg-safe-soft text-safe-ink", red: "bg-alert-soft text-alert-ink",
   amber: "bg-wait-soft text-wait-ink", grey: "bg-sunken text-soft",
 };
 export type Tone = keyof typeof TONE;
 export const Pill = ({ tone = "grey", children }: { tone?: Tone; children: ReactNode }) => (
-  <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-sm font-semibold whitespace-nowrap ${TONE[tone]}`}>{children}</span>
+  <span className={`inline-flex max-w-full items-center rounded-[0.3rem] px-2 py-0.5 text-sm font-semibold ${TONE[tone]}`}>{children}</span>
 );
 export const StatusPill = ({ status, lang }: { status: TransactionStatus; lang: Lang }) => <Pill tone={STATUS_TONE[status]}>{pick(STATUS[status], lang)}</Pill>;
 
-export const Notice = ({ tone = "blue", title, children }: { tone?: Tone; title?: string; children?: ReactNode }) => (
-  <div className={`enter rounded-2xl px-4 py-3 ${TONE[tone]}`}>
+/** Message court. Sans couleur précisée, il informe : le bleu reste à l'acheteur. */
+export const Notice = ({ tone, title, children }: { tone?: Tone; title?: string; children?: ReactNode }) => (
+  <div className={`enter rounded-sheet px-4 py-3 ${tone ? TONE[tone] : "bg-sunken text-ink"}`}>
     {title && <p className="font-bold">{title}</p>}
     {children && <div>{children}</div>}
   </div>
 );
 
 export const Empty = ({ title, heading: H = "p", children, action }: { title: string; heading?: "p" | "h1"; children?: ReactNode; action?: ReactNode }) => (
-  <div className="rounded-[1.5rem] border-2 border-dashed border-line px-5 py-9 text-center">
-    <TrustShield size={76} left={false} right={false} className="mx-auto mb-4" />
-    <H className="font-display text-xl font-bold">{title}</H>
+  <div className="px-3 py-8 text-center">
+    <Seal seed={title} buyer={false} seller={false} gap={44} className="mx-auto mb-6 size-32" />
+    <H className="font-display text-2xl font-bold">{title}</H>
     {children && <p className="mx-auto mt-1 max-w-sm text-soft">{children}</p>}
     {action && <div className="mt-5">{action}</div>}
   </div>
@@ -77,9 +84,9 @@ export const Empty = ({ title, heading: H = "p", children, action }: { title: st
 export const Rows = ({ items }: { items: [ReactNode, ReactNode][] }) => (
   <dl className="divide-y divide-line">
     {items.map(([k, v], i) => (
-      <div key={i} className="flex items-baseline justify-between gap-4 py-2.5">
+      <div key={i} className="flex flex-wrap items-baseline justify-between gap-x-4 py-2.5">
         <dt className="text-soft">{k}</dt>
-        <dd className="text-right font-semibold wrap-anywhere">{v}</dd>
+        <dd className="ml-auto text-right font-semibold wrap-anywhere">{v}</dd>
       </div>
     ))}
   </dl>

@@ -207,7 +207,8 @@ export async function revokeInvitation(user: SessionUser, id: string) {
   await audit({ action: "invitation.revoked", actorId: user.id, targetType: "Transaction", targetId: id });
 }
 
-async function participant(user: SessionUser, id: string) {
+/** Vente vue par l'une des deux personnes. Pour toute autre personne, elle n'existe pas. */
+export async function participant(user: SessionUser, id: string) {
   const t = isUuid(id) ? await db.transaction.findFirst({ where: { id, ...mine(user.id) }, include: { product: true } }) : null;
   if (!t) throw notFound();
   return { t, by: t.sellerId === user.id ? ("SELLER" as const) : ("BUYER" as const), other: t.sellerId === user.id ? t.buyerId : t.sellerId };

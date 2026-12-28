@@ -1,6 +1,6 @@
 # TrustDeal
 
-*Achète en confiance, vends en toute sécurité.*
+*L'acheteur vérifie. Le vendeur est payé.*
 
 Application web qui sécurise les ventes entre particuliers au Cameroun (FCFA, français et anglais). L'acheteur paie, un partenaire de paiement garde l'argent, le vendeur est payé quand la réception est confirmée.
 
@@ -29,7 +29,8 @@ Mise en ligne : [Vercel](docs/VERCEL.md), [Cloudflare](docs/CLOUDFLARE.md) ou [R
 2. Dans une fenêtre privée, ouvre le lien et connecte-toi en acheteur (`acheteur@demo.trustdeal.test`).
 3. Accepte, paie, choisis « Simuler un paiement réussi ».
 4. Côté vendeur : déclare l'expédition. Côté acheteur : confirme la réception, ou ouvre un litige.
-5. En administrateur (`admin@demo.trustdeal.test`) : tranche le litige.
+5. Avec une « Remise en main propre » : ouvre la rencontre sur deux téléphones et compare le code.
+6. En administrateur (`admin@demo.trustdeal.test`) : tranche le litige.
 
 Avec un compte neuf, le lien de confirmation se lit dans **Profil > Mes emails et SMS de démo**.
 
@@ -43,13 +44,14 @@ npm run secrets             # cherche un secret dans le code et l'historique
 npm run hooks               # une fois : bloque un secret avant chaque enregistrement
 ```
 
-Les tests appellent les vraies routes de l'API sur une vraie base PostgreSQL : inscription, connexion, création, invitation (expirée, révoquée, prise par deux acheteurs à la fois), commission, paiement simulé, doubles paiements, webhooks dupliqués ou falsifiés, montants invalides, transitions interdites, livraison, litiges, droits d'accès.
+Les tests appellent les vraies routes de l'API sur une vraie base PostgreSQL : inscription, connexion, création, invitation (expirée, révoquée, prise par deux acheteurs à la fois), commission, paiement simulé, doubles paiements, webhooks dupliqués ou falsifiés, montants invalides, transitions interdites, livraison, rencontre, litiges, droits d'accès. S'y ajoutent le sceau, les montants en toutes lettres et le contraste des couleurs.
 
 ## Ce qui est réel, simulé ou absent
 
 | Fonction | État |
 | --- | --- |
 | Comptes, sessions, rôles, transactions, liens, livraison, litiges, avis, TrustScore, notifications dans l'application, administration, journaux | **Fonctionne** |
+| Rencontre (code commun sur deux téléphones) | **Fonctionne**. Prouve que les deux comptes de la vente sont là, pas l'identité des personnes |
 | Paiement MTN / Orange, versement, remboursement | **Simulé**, aucun accord avec ces opérateurs |
 | Emails | **Simulés** par défaut. L'envoi SMTP est écrit mais n'a pas été essayé avec un vrai serveur |
 | SMS et connexion par téléphone | **Simulés**, aucun fournisseur branché |
@@ -71,6 +73,7 @@ Les tests appellent les vraies routes de l'API sur une vraie base PostgreSQL : i
 ## Documentation
 
 - [Architecture et API](docs/ARCHITECTURE.md)
+- [Design : le sceau, les couleurs, les règles](docs/DESIGN.md)
 - [Brancher un vrai prestataire de paiement](docs/PAIEMENTS.md)
 - [Déploiement sur Vercel](docs/VERCEL.md)
 - [Déploiement sur Cloudflare](docs/CLOUDFLARE.md)

@@ -1,128 +1,184 @@
 @import "tailwindcss";
 
-/* Thème : choix enregistré (.light / .dark) ou, sans choix, réglage du téléphone. */
+/* Thème : choix enregistré (.light / .dark) ou, sans choix, réglage du téléphone. `.lamp` : bloc toujours sombre. */
 @custom-variant dark {
-  &:where(.dark, .dark *) { @slot; }
+  &:where(.dark, .dark *, .lamp, .lamp *) { @slot; }
   @media (prefers-color-scheme: dark) { &:where(html:not(.light), html:not(.light) *) { @slot; } }
 }
-:root {
-  color-scheme: light;
-  --page: #f8fafc; --surface: #ffffff; --sunken: #e9eef6; --line: #dbe3ee;
-  --ink: #0b1733; --soft: #475569; --field: #7c8ba5;
-  --primary: #1b4fd8; --primary-strong: #1a44b8; --primary-soft: #e3ebfe; --on-primary: #ffffff;
-  --safe: #16a34a; --safe-ink: #116932; --safe-soft: #def5e7; --confirm: #15803d;
-  --alert: #dc2626; --alert-ink: #b01c1c; --alert-soft: #fde8e8;
-  --wait-ink: #7f4a05; --wait-soft: #fcefd2; --gold: #a16207;
-  --coin: #f0b93a;
-  --hero: #0b1733; --mist: #cbd8f0; --navy-2: #263e70;
-  --scene: #e6eefb; --scene-ink: #0b1733; --scene-line: #b9c8e2; --glass: rgb(255 255 255 / 0.86);
-  --glow-1: rgb(74 134 247 / 0.2); --glow-2: rgb(47 191 107 / 0.16); --glow-3: rgb(240 185 58 / 0.3); --ground: rgb(11 23 51 / 0.16);
-  --scene-engrave: rgb(27 79 216 / 0.2);
-  --lift: 0 1px 2px rgb(11 23 51 / 0.07), 0 8px 24px -14px rgb(11 23 51 / 0.22);
-  --dock: 0 0 0 1px rgb(11 23 51 / 0.07), 0 16px 36px -12px rgb(11 23 51 / 0.36);
-  --settle: cubic-bezier(0.2, 0.9, 0.3, 1);
-  --snap: cubic-bezier(0.3, 1.4, 0.5, 1);
+/* Deux colonnes autour du sceau : ordinateur, ou téléphone couché */
+@custom-variant wide {
+  @media (min-width: 64rem) { @slot; }
+  @media (min-width: 40rem) and (max-width: 63.99rem) and (max-height: 30rem) { @slot; }
 }
-.dark {
-  color-scheme: dark;
-  --page: #050a18; --surface: #0e1830; --sunken: #18243f; --line: #263453;
-  --ink: #f8fafc; --soft: #a9b8d2; --field: #6c7fa3;
-  --primary: #2f62e6; --primary-strong: #93b8ff; --primary-soft: #182c5e; --on-primary: #ffffff;
-  --safe: #2cb563; --safe-ink: #7ce3a4; --safe-soft: #0d3522; --confirm: #15803d;
-  --alert: #dc2626; --alert-ink: #ffa8a8; --alert-soft: #44161c;
-  --wait-ink: #f7cd72; --wait-soft: #3a2a0c; --gold: #f0b93a;
-  --hero: #0f1d3f; --mist: #bccbe8; --navy-2: #2c4579;
-  --scene: #050a18; --scene-ink: #f8fafc; --scene-line: #2b3c62; --glass: rgb(16 27 54 / 0.86);
-  --glow-1: rgb(47 98 230 / 0.34); --glow-2: rgb(44 181 99 / 0.2); --glow-3: rgb(240 185 58 / 0.24); --ground: rgb(0 0 0 / 0.5);
-  --scene-engrave: rgb(147 184 255 / 0.2);
-  --lift: inset 0 0 0 1px #223054;
-  --dock: 0 0 0 1px #2e4273, 0 18px 40px -8px rgb(0 0 0 / 0.75);
-}
-@media (prefers-color-scheme: dark) {
-  html:not(.light) {
-    color-scheme: dark;
-    --page: #050a18; --surface: #0e1830; --sunken: #18243f; --line: #263453;
-    --ink: #f8fafc; --soft: #a9b8d2; --field: #6c7fa3;
-    --primary: #2f62e6; --primary-strong: #93b8ff; --primary-soft: #182c5e; --on-primary: #ffffff;
-    --safe: #2cb563; --safe-ink: #7ce3a4; --safe-soft: #0d3522; --confirm: #15803d;
-    --alert: #dc2626; --alert-ink: #ffa8a8; --alert-soft: #44161c;
-    --wait-ink: #f7cd72; --wait-soft: #3a2a0c; --gold: #f0b93a;
-    --hero: #0f1d3f; --mist: #bccbe8; --navy-2: #2c4579;
-    --scene: #050a18; --scene-ink: #f8fafc; --scene-line: #2b3c62; --glass: rgb(16 27 54 / 0.86);
-    --glow-1: rgb(47 98 230 / 0.34); --glow-2: rgb(44 181 99 / 0.2); --glow-3: rgb(240 185 58 / 0.24); --ground: rgb(0 0 0 / 0.5);
-    --scene-engrave: rgb(147 184 255 / 0.2);
-    --lift: inset 0 0 0 1px #223054;
-    --dock: 0 0 0 1px #2e4273, 0 18px 40px -8px rgb(0 0 0 / 0.75);
-  }
-}
+@custom-variant short { @media (max-height: 30rem) { @slot; } }
 /* Assez de hauteur pour garder une scène fixe pendant que le texte défile */
 @custom-variant tall { @media (min-height: 40rem) { @slot; } }
-@theme inline {
+
+/* ---------- Couleurs ----------
+   Le papier d'un billet le jour, le même papier sous la lampe la nuit.
+   Une couleur, un sens : bleu = l'acheteur, vert = le vendeur (et « c'est bon »), or = l'argent, rouge = bloqué.
+   Les actions neutres sont à l'encre. Sur une page de vente, `.as-buyer` ou `.as-seller` leur donne la couleur de la personne. */
+:root {
+  color-scheme: light;
+  --page: #eef2ef; --surface: #ffffff; --sunken: #e0e8e4; --line: #c9d5d0;
+  --ink: #0b1733; --soft: #44546a; --field: #6b7d94;
+  --buyer: #1b4fd8; --buyer-ink: #1a44b8; --buyer-soft: #e2ebfd; --buyer-press: #173fae; --buyer-edge: #12389c; --buyer-ground: #dfe9f8;
+  --safe: #11763a; --safe-ink: #0d6431; --safe-soft: #dcf1e4; --seller-press: #0d6030; --seller-edge: #0b5a2e; --seller-ground: #dcefe2;
+  --primary: var(--ink); --primary-strong: var(--ink); --primary-soft: #d9e2e2; --primary-press: #22325a; --on-primary: #ffffff;
+  --alert: #c81e1e; --alert-ink: #a81818; --alert-soft: #fbe4e2;
+  --wait-ink: #7a4704; --wait-soft: #f8e9c8;
+  --coin: #f0b93a; --coin-line: #7a4b03; --coin-ink: #4a2e02;
+  --plate: #ffffff; --unlit: rgb(11 23 51 / 0.2); --void: #8a97a6;
+  --mark-buyer: #1b4fd8; --mark-seller: #11763a;
+  --paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='72' fill='none' stroke='%230b1733' stroke-opacity='.042'%3E%3Cpath d='M0 9c40-14 80-14 120 0s80 14 120 0M0 9c40 14 80 14 120 0s80-14 120 0M0 33c40-14 80-14 120 0s80 14 120 0M0 33c40 14 80 14 120 0s80-14 120 0M0 57c40-14 80-14 120 0s80 14 120 0M0 57c40 14 80 14 120 0s80-14 120 0'/%3E%3C/svg%3E");
+  --settle: cubic-bezier(0.2, 0.9, 0.3, 1);
+  --snap: cubic-bezier(0.3, 1.4, 0.5, 1);
+  @variant dark { @apply lamp; }
+}
+@utility lamp {
+  color-scheme: dark;
+  --page: #070e20; --surface: #0d1730; --sunken: #152241; --line: #263760;
+  --ink: #eef4ff; --soft: #a7b6d3; --field: #6c7fa3;
+  --buyer: #2f62e6; --buyer-ink: #9bbcff; --buyer-soft: #12275a; --buyer-press: #2752c4; --buyer-edge: #050b1c; --buyer-ground: #0a1838;
+  --safe: #15803d; --safe-ink: #7ce6a6; --safe-soft: #0c332a; --seller-press: #126b34; --seller-edge: #03130f; --seller-ground: #081f26;
+  --primary: #eef4ff; --primary-strong: #eef4ff; --primary-soft: #1c2b4d; --primary-press: #cfdcf5; --on-primary: #0b1733;
+  --alert: #dc2626; --alert-ink: #ffaca6; --alert-soft: #45171c;
+  --wait-ink: #f7cd72; --wait-soft: #36280c;
+  --plate: #0b1430; --unlit: rgb(200 216 255 / 0.2); --void: #66779a;
+  --mark-buyer: #4a80f5; --mark-seller: #2fa85f;
+  --paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='72' fill='none' stroke='%239bbcff' stroke-opacity='.055'%3E%3Cpath d='M0 9c40-14 80-14 120 0s80 14 120 0M0 9c40 14 80 14 120 0s80-14 120 0M0 33c40-14 80-14 120 0s80 14 120 0M0 33c40 14 80 14 120 0s80-14 120 0M0 57c40-14 80-14 120 0s80 14 120 0M0 57c40 14 80 14 120 0s80-14 120 0'/%3E%3C/svg%3E");
+}
+.as-buyer { --primary: var(--buyer); --primary-strong: var(--buyer-ink); --primary-soft: var(--buyer-soft); --primary-press: var(--buyer-press); --on-primary: #ffffff; }
+.as-seller { --primary: var(--safe); --primary-strong: var(--safe-ink); --primary-soft: var(--safe-soft); --primary-press: var(--seller-press); --on-primary: #ffffff; }
+
+@theme {
   /* Échelle fluide : grands titres du site public seulement */
-  --text-display: clamp(2.35rem, 1.35rem + 4.4vw, 4.4rem);
-  --text-display--line-height: 1.06;
-  --text-title: clamp(1.8rem, 1.35rem + 2vw, 3rem);
-  --text-title--line-height: 1.12;
+  --text-display: clamp(1.6rem, 8.45vw, 4.5rem);
+  --text-display--line-height: 1.02;
+  --text-title: clamp(1.75rem, 1.3rem + 2vw, 3rem);
+  --text-title--line-height: 1.08;
+}
+@theme inline {
+  /* Ce qui se lit est droit comme un papier, ce qui se touche est rond comme la pièce */
+  --radius-sheet: 0.5rem;
+  --radius-box: 0.75rem;
   --color-page: var(--page);
   --color-surface: var(--surface);
   --color-sunken: var(--sunken);
   --color-line: var(--line);
   --color-ink: var(--ink);
   --color-soft: var(--soft);
+  --color-field: var(--field);
   --color-primary: var(--primary);
   --color-primary-strong: var(--primary-strong);
   --color-primary-soft: var(--primary-soft);
+  --color-primary-press: var(--primary-press);
+  --color-on-primary: var(--on-primary);
+  --color-buyer: var(--buyer);
+  --color-buyer-ink: var(--buyer-ink);
+  --color-buyer-soft: var(--buyer-soft);
+  --color-buyer-ground: var(--buyer-ground);
+  --color-seller-ground: var(--seller-ground);
   --color-safe: var(--safe);
   --color-safe-ink: var(--safe-ink);
   --color-safe-soft: var(--safe-soft);
+  --color-safe-press: var(--seller-press);
   --color-alert: var(--alert);
   --color-alert-ink: var(--alert-ink);
   --color-alert-soft: var(--alert-soft);
   --color-wait-ink: var(--wait-ink);
   --color-wait-soft: var(--wait-soft);
-  --color-hero: var(--hero);
-  --color-field: var(--field);
-  --color-confirm: var(--confirm);
-  --color-gold: var(--gold);
-  --color-mist: var(--mist);
+  --color-coin: var(--coin);
   --color-navy: #0b1733;
-  --color-navy-2: var(--navy-2);
-  --color-scene: var(--scene);
-  --color-scene-ink: var(--scene-ink);
-  --color-scene-line: var(--scene-line);
-  --shadow-lift: var(--lift);
-  --shadow-dock: var(--dock);
   --ease-settle: var(--settle);
   --ease-snap: var(--snap);
-  --font-sans: var(--font-plex), system-ui, sans-serif;
-  --font-display: var(--font-plex), system-ui, sans-serif;
+  --font-sans: var(--font-texte), system-ui, sans-serif;
+  --font-display: var(--font-titre), var(--font-texte), system-ui, sans-serif;
 }
 
 @layer base {
-  html { scroll-padding: 1rem 0 8rem; -webkit-tap-highlight-color: transparent; text-size-adjust: 100%; }
-  /* Fond de page : lumière fixe, sans animation ni image, donc légère sur les petits téléphones */
-  body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(60rem 34rem at 105% -8%, var(--glow-1), transparent 65%), radial-gradient(46rem 30rem at -15% 104%, var(--glow-2), transparent 65%); }
-  html { background: var(--page); }
-  body { color: var(--ink); font-family: var(--font-sans); line-height: 1.5; }
-  h1, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
+  html { scroll-padding: 1rem 0 8rem; -webkit-tap-highlight-color: transparent; text-size-adjust: 100%; background: var(--page); }
+  body { color: var(--ink); background: var(--paper) 50% 0 / 240px 72px; font-family: var(--font-sans); line-height: 1.5; }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 760; font-stretch: 106%; line-height: 1.12; letter-spacing: -0.018em; text-wrap: balance; }
   button, a, label, select, summary { touch-action: manipulation; }
   button:not(:disabled), select, summary { cursor: pointer; }
-  :focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
-  ::placeholder { color: var(--soft); opacity: 0.75; }
+  :focus-visible { outline: 3px solid var(--primary-strong); outline-offset: 2px; }
+  ::placeholder { color: var(--soft); opacity: 0.8; }
 }
 @layer components {
-  .amount { font-family: var(--font-display); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; white-space: nowrap; }
-  .panel { border-radius: 1.25rem; background: var(--surface); box-shadow: var(--lift); }
-  .hero { position: relative; isolation: isolate; overflow: hidden; background: var(--hero); color: #fff; --engrave: rgb(255 255 255 / 0.13); }
-  /* Scène d'accueil et de connexion : claire le jour, bleu nuit le soir */
-  .scene { position: relative; isolation: isolate; overflow: hidden; color: var(--scene-ink); --engrave: var(--scene-engrave); background: radial-gradient(17rem 13rem at 50% 50%, var(--glow-3), transparent 72%), radial-gradient(34rem 24rem at 100% 0%, var(--glow-1), transparent 70%), radial-gradient(32rem 24rem at 0% 100%, var(--glow-2), transparent 70%), var(--scene); }
-  .band { background: var(--hero); color: #fff; }
-  .stage .where > p { grid-area: 1 / 1; transition: opacity 0.2s ease-out; }
-  .stage:not([data-step="0"]) .where > p:nth-child(1), .stage:not([data-step="1"]) .where > p:nth-child(2), .stage:not([data-step="2"]) .where > p:nth-child(3) { opacity: 0; }
-  .glass { background: var(--glass); backdrop-filter: blur(14px); }
-  .skip { position: absolute; left: 1rem; top: -6rem; z-index: 40; border-radius: 1rem; background: var(--primary); color: var(--on-primary); padding: 0.75rem 1.25rem; font-weight: 600; }
+  /* Une grille à une colonne ne s'élargit jamais au-delà de l'écran, même avec un texte agrandi à 200 % */
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .amount { font-family: var(--font-display); font-weight: 760; font-stretch: 104%; font-variant-numeric: tabular-nums; letter-spacing: -0.015em; white-space: nowrap; }
+  /* Une feuille : fond uni, filet fin, coins presque droits. Une seule épaisseur, jamais de feuille dans une feuille. */
+  .panel { border-radius: 0.5rem; background: var(--surface); border: 1px solid var(--line); }
+  .skip { position: absolute; left: 1rem; top: -6rem; z-index: 40; border-radius: 99rem; background: var(--primary); color: var(--on-primary); padding: 0.75rem 1.25rem; font-weight: 600; }
   .skip:focus { top: 0.75rem; }
 }
+
+/* ---------- Le sceau ----------
+   Repère de 1000 unités : les longueurs en px ci-dessous sont des unités du dessin. */
+.seal { overflow: visible; --l: var(--buyer-ink); --r: var(--safe-ink); --stroke: 0.95px; }
+.seal .plate { --i: var(--l); --e: var(--buyer-edge); transition: transform 0.7s var(--settle); transform: translateX(calc(var(--gap) * -1)); }
+.seal .plate.right { --i: var(--r); --e: var(--seller-edge); transform: translateX(var(--gap)); }
+.seal .face { fill: var(--plate); stroke: var(--i); stroke-width: 3; }
+.seal .edge { fill: var(--e); }
+.seal .hole { fill: var(--page); stroke: var(--i); stroke-width: 3; }
+.seal .ticks { fill: none; stroke-linejoin: bevel; stroke: var(--i); stroke-width: 9; stroke-dasharray: 0.3 0.7; opacity: 0.75; }
+.seal .ring { fill: none; stroke: var(--unlit); stroke-width: var(--stroke); transform-origin: 500px 500px; transform: rotate(var(--turn, 0deg)); transition: stroke 0.5s calc(var(--k) * 90ms) ease-out, transform 0.9s var(--settle); }
+.seal .ring[data-lit="true"] { stroke: var(--i); }
+.seal .seam { fill: none; stroke: var(--coin); stroke-width: 9; opacity: 0; transition: opacity 0.5s 0.4s ease-out; }
+.seal .seam[data-on="true"] { opacity: 1; }
+.seal .coin { transition: transform 0.8s var(--settle); transform: translateX(var(--coin-x)); }
+.seal .coin-gap { fill: var(--page); }
+.seal .coin-disc { fill: var(--coin); }
+.seal .ground-left { fill: var(--buyer-ground); }
+.seal .ground-right { fill: var(--seller-ground); }
+.seal .engraved { fill: var(--ink); font-family: var(--font-sans); font-weight: 600; }
+/* Accueil public : le sceau prend la place qui reste, sans pousser le bouton hors de l'écran */
+.hero { --seal: min(100vw - 2.5rem, 27rem, max(100svh - 23.4rem, 15.2rem)); }
+.hero h1 { font-size: clamp(1.55rem, 8.45vw, 4.2rem); }
+.hero { @variant wide { --seal: min(38rem, 54vw - 11rem, max(100dvh - 16.5rem, 20rem)); --side: calc((min(100vw, 96rem) - 10rem - var(--seal)) / 2); } }
+.hero h1 { @variant wide { font-size: min(4.4rem, var(--side) / 6.15); } }
+.hero { @variant short { --seal: max(100svh - 10.5rem, 12rem); --side: calc((100vw - 7rem - var(--seal)) / 2); } }
+/* Scène de l'échange : une phrase à la fois, et les anneaux s'allument avec l'étape */
+.stage .where > span { grid-area: 1 / 1; transition: opacity 0.2s ease-out; }
+.stage:not([data-step="0"]) .where > :nth-child(1), .stage:not([data-step="1"]) .where > :nth-child(2), .stage:not([data-step="2"]) .where > :nth-child(3) { opacity: 0; }
+.stage:is([data-rings="0"]) .ring, .stage[data-rings="1"] .ring:not([data-k="0"]), .stage[data-rings="2"] .ring:is([data-k="2"], [data-k="3"]), .stage[data-rings="3"] .ring[data-k="3"] { stroke: var(--unlit); }
+.price-coin { box-shadow: inset 0 0 0 2px var(--coin), inset 0 0 0 3px rgb(122 75 3 / 0.55); }
+.price-coin:focus-within { outline: 3px solid #0b1733; outline-offset: -4px; }
+.price-coin input { background: repeating-linear-gradient(90deg, rgb(74 46 2 / 0.75) 0 3px, transparent 3px 6px) 50% 88% / 57% 2px no-repeat; } /* une ligne à remplir, comme sur un papier */
+/* Moitiés tenues au doigt : elles suivent la main, sans retard ; au repos, elles montrent le geste deux fois */
+@keyframes nudge { 40%, 55% { transform: translateX(calc(var(--gap) * var(--way) * 0.72)); } }
+.halves .plate { --way: -1; }
+.halves .plate.right { --way: 1; }
+.halves[data-held="true"] .plate { transition: none; }
+.halves[data-held="false"][data-joined="false"] .plate { animation: nudge 1.5s 0.7s ease-in-out 2; }
+/* Moitié absente : il reste son contour, à prendre */
+.seal .plate[data-here="false"] .face { fill: none; stroke-width: 7; stroke-dasharray: 22 18; }
+.seal .plate[data-here="false"] .hole { fill: none; stroke-width: 5; stroke-dasharray: 16 16; }
+.seal .missing { fill: none; stroke: var(--i); stroke-width: 14; stroke-dasharray: 22 18; }
+.seal[data-tone="blocked"] .face { stroke: var(--alert); stroke-width: 12; }
+.seal[data-tone="blocked"] .coin-gap { fill: var(--alert); }
+.seal[data-tone="void"] { --l: var(--void); --r: var(--void); }
+.seal[data-tone="void"] .edge { fill: var(--void); }
+.seal.mini .face { stroke-width: 24; }
+.seal.mini .hole { stroke-width: 18; }
+.seal.mini .ring { stroke-width: 12; }
+.seal.mini .ring[data-lit="true"] { stroke-width: 25; }
+.seal.mini .plate[data-here="false"] .face { stroke-width: 26; stroke-dasharray: 70 60; }
+.seal.mini .plate[data-here="false"] .hole { stroke: none; }
+.seal.mini .missing { display: none; }
+.seal.mini[data-tone="blocked"] .face { stroke-width: 44; }
+
+/* Deux téléphones : ils se rejoignent quand on arrive sur la section */
+@keyframes turn-a { from { transform: rotate(-32deg); } }
+@keyframes turn-b { from { transform: rotate(32deg); } }
+@keyframes phone-left { from { transform: translateX(-22%) rotate(-7deg); } }
+@keyframes phone-right { from { transform: translateX(22%) rotate(7deg); } }
+[data-seen="true"] .from-left { animation: phone-left 0.9s var(--settle); }
+[data-seen="true"] .from-right { animation: phone-right 0.9s var(--settle); }
+[data-seen="true"] .meet-ring { animation: turn-a 4.5s var(--settle); }
+[data-seen="true"] .meet-ring:nth-child(odd) { animation-name: turn-b; }
 
 /* ---------- Mouvement ----------
    Règle : l'état écrit hors des @keyframes est toujours l'état final.
@@ -136,17 +192,11 @@
 @keyframes count { from { --n: 0; } }
 @keyframes grow-x { from { transform: scaleX(0); } }
 @keyframes grow-y { from { transform: scaleY(0); } }
-@keyframes from-start { from { transform: translateX(calc(var(--x) * -1%)); } }
 @keyframes digit { from { transform: translateY(110%); } }
 @keyframes beat { 50% { transform: scale(1.12); } }
-@keyframes flip { 50% { transform: scaleX(0.08); } }
 @keyframes ripple { from { opacity: 0.9; transform: scale(0.72); } to { opacity: 0; transform: scale(1.12); } }
 @keyframes ring-bell { 15%, 55% { transform: rotate(14deg); } 35%, 75% { transform: rotate(-12deg); } }
-@keyframes sweep { from { opacity: 1; transform: translateX(0); } to { opacity: 1; transform: translateX(190px); } }
-@keyframes orbit-in { from { opacity: 0; transform: rotate(-40deg) scale(0.6); } }
 @keyframes shimmer { to { background-position: -200% 0; } }
-@keyframes dock-left { from { opacity: 0; transform: translate(-46px, 12px) rotate(-22deg); } }
-@keyframes dock-right { from { opacity: 0; transform: translate(46px, -12px) rotate(22deg); } }
 
 .enter { animation: enter 0.24s var(--settle) backwards; }
 .pop { animation: pop 0.28s var(--snap) backwards; }
@@ -154,7 +204,6 @@
 .draw { stroke-dasharray: 1 2; animation: draw 0.4s 0.12s ease-out backwards; }
 .grow-x { transform-origin: left; animation: grow-x 0.8s 0.15s var(--settle) backwards; }
 .grow-y { transform-origin: top; animation: grow-y 0.35s ease-out backwards; }
-.from-start { animation: from-start 1s 0.2s var(--settle) backwards; }
 .digit { display: inline-block; animation: digit 0.4s var(--settle) backwards; }
 .beat { animation: beat 1.8s ease-in-out infinite; }
 .bell { transform-origin: top center; animation: ring-bell 0.7s 0.6s ease-in-out; }
@@ -164,37 +213,27 @@
 .count { --n: var(--to); counter-reset: n var(--n); animation: count 0.9s var(--settle); }
 .count::after { content: counter(n); }
 
-/* Le bouclier : deux moitiés (acheteur, vendeur) qui s'emboîtent autour de la pièce. */
-.shield { overflow: visible; }
-.shield g, .shield circle { transform-box: view-box; transform-origin: 50px 50px; }
-.shield .ground { fill: var(--ground); transition: opacity 0.4s; }
-.shield .half { transition: transform 0.5s var(--snap); }
-.shield .left { transform: translate(-13px, 4px) rotate(-10deg); }
-.shield .right { transform: translate(13px, -4px) rotate(10deg); }
-.shield[data-left="true"] .left { transform: translate(-1.5px, 0); }
-.shield[data-right="true"] .right { transform: translate(1.5px, 0); }
-.shield .coin { transition: transform 0.4s 0.08s var(--snap); transform: scale(0.74); }
-.shield[data-coin="true"] .coin { transform: none; }
-.shield .halo, .shield .sweep { opacity: 0; }
-.shield .orbit { transform: rotate(-12deg); }
-.shield[data-state="busy"] .coin { animation: flip 0.8s ease-in-out infinite; }
-.shield[data-state="ok"] .halo { animation: ripple 0.9s ease-out; }
-.shield[data-state="ok"] .sweep, .shield[data-intro="true"] .sweep { animation: sweep 0.75s 0.25s ease-in-out; }
-.shield[data-intro="true"] .sweep { animation-delay: 0.95s; }
-.shield[data-state="error"] { animation: shake 0.4s ease-out; }
-.shield[data-state="error"][data-left] .left { transform: translate(-9px, 2px) rotate(-6deg); }
-.shield[data-state="error"][data-right] .right { transform: translate(9px, -2px) rotate(6deg); }
-.shield[data-state="error"][data-coin] .coin { transform: scale(0.74); }
-.shield[data-intro="true"] .left { animation: dock-left 0.7s 0.1s var(--snap) backwards; }
-.shield[data-intro="true"] .right { animation: dock-right 0.7s 0.1s var(--snap) backwards; }
-.shield[data-intro="true"] .coin { animation: pop 0.45s 0.55s var(--snap) backwards; }
-.shield[data-intro="true"] .orbit { animation: orbit-in 0.8s 0.5s var(--settle) backwards; }
+/* Le sceau : les moitiés arrivent, la pièce se pose. */
+@keyframes plate-left { from { opacity: 0; transform: translateX(-210px); } }
+@keyframes plate-right { from { opacity: 0; transform: translateX(210px); } }
+@keyframes coin-drop { from { opacity: 0; transform: translateX(var(--coin-x)) scale(0.6); } }
+@keyframes coin-wait { 50% { transform: translateX(calc(var(--coin-x) + 46px)); } }
+@keyframes seam-in { from { opacity: 0; } }
+.seal[data-intro="true"] .plate.left { animation: plate-left 0.8s 0.05s var(--settle) backwards; }
+.seal[data-intro="true"] .plate.right { animation: plate-right 0.8s 0.05s var(--settle) backwards; }
+.seal .coin { transform-origin: 500px 500px; }
+.seal[data-intro="true"] .coin { animation: coin-drop 0.45s 0.5s var(--snap) backwards; }
+.seal[data-intro="true"] .seam[data-on="true"] { animation: seam-in 0.5s 0.8s ease-out backwards; }
+/* `wait` : trois allers-retours, puis le calme. `busy` : tant que la réponse n'est pas là. */
+.seal[data-mood="wait"] .coin { animation: coin-wait 1.6s ease-in-out 3; }
+.seal[data-mood="busy"] .coin { animation: coin-wait 1.6s ease-in-out infinite; }
+.seal[data-mood="error"] { animation: shake 0.4s ease-out; }
 
 /* Changement de thème : le nouveau fond s'ouvre depuis le bouton */
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
 /* Plus un écran est vu, moins il bouge : les arrivées s'arrêtent, les réponses aux gestes restent. */
-.calm :is(.enter, .digit, .count, .grow-x, .grow-y, .from-start, .ring-fill, .bell) { animation: none; }
+.calm :is(.enter, .digit, .count, .grow-x, .grow-y, .ring-fill, .bell), .calm .seal[data-intro="true"] :is(.plate, .coin, .seam) { animation: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

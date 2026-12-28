@@ -4,8 +4,8 @@ import { useEffect, useId, useRef, useState, type InputHTMLAttributes, type Keyb
 import { ApiError, api } from "./api-client";
 import { useI18n } from "./i18n-provider";
 
-const control = "w-full rounded-2xl border bg-surface px-4 py-3.5 text-base text-ink outline-none transition-[border-color,box-shadow] duration-200 focus:border-primary focus:ring-4 focus:ring-primary/20";
-const border = (e?: string) => (e ? "border-alert" : "border-field/70");
+const control = "w-full rounded-box border bg-surface px-4 py-3.5 text-base text-ink outline-none transition-[border-color,box-shadow] duration-200 focus:border-primary-strong focus:ring-3 focus:ring-primary-strong/25";
+const border = (e?: string) => (e ? "border-alert" : "border-field");
 const alertCls = "enter mt-1 font-semibold text-alert-ink";
 type Common = { label: string; hint?: ReactNode; error?: string };
 
@@ -55,10 +55,10 @@ export function CodeField({ label, hint, error, value, onChange }: Common & { va
     <Wrap id={id} label={label} hint={hint} error={error}>
       <div className="group relative">
         <input id={id} value={value} onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" autoFocus
-          aria-invalid={!!error} aria-describedby={hint || error ? `${id}-d` : undefined} className="absolute inset-0 z-10 w-full cursor-text rounded-2xl text-transparent caret-transparent opacity-0" />
+          aria-invalid={!!error} aria-describedby={hint || error ? `${id}-d` : undefined} className="absolute inset-0 z-10 w-full cursor-text rounded-box text-transparent caret-transparent opacity-0" />
         <div className={`grid grid-cols-6 gap-2 ${error ? "shake" : ""}`} aria-hidden>
           {Array.from({ length: 6 }, (_, i) => (
-            <span key={i} className={`amount grid h-14 place-items-center rounded-2xl border bg-surface text-2xl transition duration-200 ${border(error)} ${i === Math.min(value.length, 5) ? "group-focus-within:border-primary group-focus-within:ring-4 group-focus-within:ring-primary/20" : ""}`}>
+            <span key={i} className={`amount grid h-14 place-items-center rounded-box border bg-surface text-2xl transition duration-200 ${border(error)} ${i === Math.min(value.length, 5) ? "group-focus-within:border-primary-strong group-focus-within:ring-3 group-focus-within:ring-primary-strong/25" : ""}`}>
               {value[i] && <span key={value[i]} className="pop">{value[i]}</span>}
             </span>
           ))}
@@ -73,7 +73,7 @@ export function Switch({ checked, onChange, label, detail }: { checked: boolean;
       <span><span className="font-semibold">{label}</span>{detail && <span className="block text-[0.95rem] text-soft">{detail}</span>}</span>
       <span className="relative shrink-0">
         <input type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} className="peer absolute inset-0 z-10 size-full cursor-pointer opacity-0" />
-        <span className="block h-8 w-13 rounded-full bg-field transition-colors duration-200 peer-checked:bg-confirm peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary" />
+        <span className="block h-8 w-13 rounded-full bg-field transition-colors duration-200 peer-checked:bg-safe peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary-strong" />
         <span className="absolute top-1 left-1 size-6 rounded-full bg-white shadow transition-transform duration-300 ease-snap peer-checked:translate-x-5" />
       </span>
     </label>
@@ -98,9 +98,9 @@ export function Select({ label, hint, error, options, ...p }: Common & SelectHTM
 export function Check({ checked, onChange, error, children }: { checked: boolean; onChange: (v: boolean) => void; error?: string; children: ReactNode }) {
   return (
     <div>
-      <label className={`flex min-h-12 items-start gap-3 rounded-2xl border p-4 transition-colors duration-200 ${checked ? "border-safe bg-safe-soft" : border(error)}`}>
-        <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-confirm" />
-        <span>{children}</span>
+      <label className={`flex min-h-12 items-start gap-3 rounded-box border p-4 transition-colors duration-200 ${checked ? "border-safe bg-safe-soft" : border(error)}`}>
+        <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-safe" />
+        <span className="min-w-0 wrap-break-word">{children}</span>
       </label>
       {error && <p role="alert" className={alertCls}>{error}</p>}
     </div>
@@ -114,7 +114,7 @@ export function Choices<V extends string>({ legend, value, onChange, options, er
       <legend className="mb-1.5 font-semibold">{legend}</legend>
       <div className="grid gap-2">
         {options.map((o) => (
-          <label key={o.value} className={`flex min-h-12 items-center gap-3 rounded-2xl border px-4 py-3.5 transition duration-200 active:scale-[0.99] has-focus-visible:outline-3 has-focus-visible:outline-primary ${value === o.value ? "border-primary bg-primary-soft" : `${border(error)} bg-surface`}`}>
+          <label key={o.value} className={`flex min-h-12 items-center gap-3 rounded-box border px-4 py-3.5 transition duration-200 active:scale-[0.99] has-focus-visible:outline-3 has-focus-visible:outline-primary-strong ${value === o.value ? "border-primary bg-primary-soft" : `${border(error)} bg-surface`}`}>
             <input type="radio" name={name} checked={value === o.value} onChange={() => onChange(o.value)} className="size-5 shrink-0 accent-primary" />
             <span><span className="font-semibold">{o.label}</span>{o.detail && <span className="block text-[0.95rem] text-soft">{o.detail}</span>}</span>
           </label>
@@ -132,7 +132,7 @@ export function FormError({ error }: { error: ApiError | null }) {
     if (count > seen.current) ref.current?.closest("form")?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
     seen.current = count;
   }, [count]);
-  return error ? <p ref={ref} role="alert" className="shake rounded-2xl bg-alert-soft px-4 py-3 font-semibold text-alert-ink">{error.message}</p> : null;
+  return error ? <p ref={ref} role="alert" className="shake rounded-box bg-alert-soft px-4 py-3 font-semibold text-alert-ink">{error.message}</p> : null;
 }
 
 /** Réduit la photo sur le téléphone avant l'envoi : une photo de 5 Mo devient ~150 Ko. */
@@ -172,14 +172,14 @@ export function PhotoPicker({ label, hint, purpose, ids, onChange, max = 5 }: { 
       <p className="mb-1.5 font-semibold">{label}</p>
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
         {ids.map((x) => (
-          <div key={x} className="pop relative aspect-square overflow-hidden rounded-2xl bg-sunken">
+          <div key={x} className="pop relative aspect-square overflow-hidden rounded-box bg-sunken">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {<img src={previews[x] ?? `/api/v1/files/${x}`} alt="" className="size-full object-cover" />}
             <button type="button" onClick={() => onChange(ids.filter((i) => i !== x))} className="absolute top-1 right-1 grid size-9 place-items-center rounded-lg bg-navy text-white" aria-label={t("Retirer la photo", "Remove photo")}><X className="size-5" /></button>
           </div>
         ))}
         {ids.length < max && (
-          <label htmlFor={id} className="grid aspect-square cursor-pointer place-items-center rounded-xl border-2 border-dashed border-line text-soft has-focus-visible:outline-3 has-focus-visible:outline-primary">
+          <label htmlFor={id} className="grid aspect-square cursor-pointer place-items-center rounded-box border-2 border-dashed border-line text-soft has-focus-visible:outline-3 has-focus-visible:outline-primary-strong">
             <span className="grid justify-items-center gap-1 text-center text-sm font-semibold">
               {busy ? <Loader2 className="size-6 animate-spin" /> : <Camera className="size-6" />}{busy ? t("Envoi…", "Sending…") : t("Ajouter", "Add")}
             </span>
