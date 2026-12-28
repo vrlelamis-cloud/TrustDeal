@@ -5,6 +5,7 @@ import { audit } from "../audit";
 import { hit } from "../rate-limit";
 import type { SessionUser } from "../session";
 import { reconcilePayments } from "./payments";
+import { closeSilent } from "./transactions";
 
 export async function listNotifications(user: SessionUser, take = 50) {
   return db.notification.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take });
@@ -36,6 +37,7 @@ export async function maintenanceIfDue() {
 export async function maintenance() {
   const now = new Date();
   const payments = await reconcilePayments();
+  const closed = await closeSilent();
   const expired = await db.transactionInvitation.updateMany({ where: { status: "ACTIVE", expiresAt: { lt: now } }, data: { status: "EXPIRED" } });
   await db.session.deleteMany({ where: { expiresAt: { lt: now } } });
   await db.authToken.deleteMany({ where: { expiresAt: { lt: new Date(now.getTime() - 864e5) } } });
@@ -44,5 +46,5 @@ export async function maintenance() {
   await db.notification.deleteMany({ where: { createdAt: { lt: new Date(now.getTime() - 180 * 864e5) } } });
   // Photos envoyées mais jamais utilisées
   await db.storedFile.deleteMany({ where: { createdAt: { lt: new Date(now.getTime() - 864e5) }, productId: null, evidence: null, verification: null } });
-  return { payments, expiredInvitations: expired.count };
+  return { payments, closed, expiredInvitations: expired.count };
 }

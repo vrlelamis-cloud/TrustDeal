@@ -9,7 +9,7 @@ import { Seal } from "./seal";
 
 /** Premier écran : la page est coupée en deux comme le sceau, l'acheteur à gauche, le vendeur à droite, l'argent au milieu. */
 export function Hero() {
-  const { t, lang } = useI18n();
+  const { t, lang, direct } = useI18n();
   const { text, set, price, valid } = usePrice();
   const a = useAmounts(), limits = useLimits();
   const id = useId();
@@ -31,9 +31,9 @@ export function Hero() {
           <span className={`block text-buyer-ink ${L}`}>{t("L'acheteur vérifie.", "The buyer checks.")}</span>{" "}
           <span className={`block text-safe-ink ${R}`}>{t("Le vendeur est payé.", "The seller is paid.")}</span>
         </h1>
-        <p className="mt-2 max-w-[24rem] leading-snug text-soft max-[22rem]:text-[0.9rem] wide:hidden">{t("Entre particuliers, au Cameroun. L'argent attend chez un partenaire de paiement.", "Between people, in Cameroon. The money waits with a payment partner.")}</p>
-        <p className={`hidden max-w-[21rem] text-lg text-balance text-soft wide:row-start-2 wide:mt-5 wide:block short:hidden ${L}`}>{t("Ton argent attend chez un partenaire de paiement. Il part quand tu as vérifié le produit.", "Your money waits with a payment partner. It leaves once you have checked the item.")}</p>
-        <p className={`hidden max-w-[21rem] text-lg text-balance text-soft wide:row-start-2 wide:mt-5 wide:block short:hidden ${R}`}>{t("Tu expédies quand le paiement est confirmé. L'argent arrive dès que l'acheteur confirme.", "You ship once the payment is confirmed. The money arrives as soon as the buyer confirms.")}</p>
+        <p className="mt-2 max-w-[24rem] leading-snug text-soft max-[22rem]:text-[0.9rem] wide:hidden">{direct ? t("Entre particuliers, au Cameroun. L'accord est écrit, l'acheteur paie après avoir vérifié.", "Between people, in Cameroon. The deal is in writing, the buyer pays after checking.") : t("Entre particuliers, au Cameroun. L'argent attend chez un partenaire de paiement.", "Between people, in Cameroon. The money waits with a payment partner.")}</p>
+        <p className={`hidden max-w-[21rem] text-lg text-balance text-soft wide:row-start-2 wide:mt-5 wide:block short:hidden ${L}`}>{direct ? t("Tu gardes ton argent jusqu'à la remise. Tu paies quand tu as vérifié le produit.", "You keep your money until the handover. You pay once you have checked the item.") : t("Ton argent attend chez un partenaire de paiement. Il part quand tu as vérifié le produit.", "Your money waits with a payment partner. It leaves once you have checked the item.")}</p>
+        <p className={`hidden max-w-[21rem] text-lg text-balance text-soft wide:row-start-2 wide:mt-5 wide:block short:hidden ${R}`}>{direct ? t("Prix et conditions sont acceptés avant que tu te déplaces. Tu confirmes quand l'argent est arrivé.", "Price and terms are accepted before you travel. You confirm once the money has arrived.") : t("Tu expédies quand le paiement est confirmé. L'argent arrive dès que l'acheteur confirme.", "You ship once the payment is confirmed. The money arrives as soon as the buyer confirms.")}</p>
 
         <div className="relative mt-4 aspect-square w-[var(--seal)] wide:col-start-2 wide:row-span-3 wide:row-start-1 wide:mt-0 wide:self-center">
           <Seal seed={valid ? String(price) : "vide"} dial gap={open ? 34 : 13} tone={valid ? "live" : "void"} ground intro className="absolute inset-0 -z-10 size-full">

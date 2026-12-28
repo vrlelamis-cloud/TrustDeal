@@ -3,7 +3,7 @@ import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { ChevronLeft, Loader2 } from "lucide-react";
 import type { TransactionStatus } from "@/generated/prisma/enums";
 import type { Lang } from "@/lib/i18n";
-import { pick, STATUS, STATUS_TONE } from "@/lib/labels";
+import { STATUS_TONE, statusLabel } from "@/lib/labels";
 import { Seal } from "./seal";
 
 const VARIANT = {
@@ -62,7 +62,7 @@ export type Tone = keyof typeof TONE;
 export const Pill = ({ tone = "grey", children }: { tone?: Tone; children: ReactNode }) => (
   <span className={`inline-flex max-w-full items-center rounded-[0.3rem] px-2 py-0.5 text-sm font-semibold ${TONE[tone]}`}>{children}</span>
 );
-export const StatusPill = ({ status, lang }: { status: TransactionStatus; lang: Lang }) => <Pill tone={STATUS_TONE[status]}>{pick(STATUS[status], lang)}</Pill>;
+export const StatusPill = ({ status, lang, direct = false }: { status: TransactionStatus; lang: Lang; direct?: boolean }) => <Pill tone={direct && (status === "RECEIVED" || status === "PAYMENT_PROCESSING") ? "green" : STATUS_TONE[status]}>{statusLabel(status, direct, lang)}</Pill>;
 
 /** Message court. Sans couleur précisée, il informe : le bleu reste à l'acheteur. */
 export const Notice = ({ tone, title, children }: { tone?: Tone; title?: string; children?: ReactNode }) => (

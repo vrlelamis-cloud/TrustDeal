@@ -6,7 +6,7 @@ import { DemoBanner } from "@/components/demo-banner";
 import { LangProvider } from "@/components/i18n-provider";
 import { AppStatus } from "@/components/app-status";
 import { THEME_COOKIE } from "@/lib/i18n";
-import { env, isDemoMode } from "@/lib/env";
+import { env, isDemoMode, isDirectMode } from "@/lib/env";
 import { getLang } from "@/server/page";
 import "./globals.css";
 
@@ -36,7 +36,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang={lang} className={`${titre.variable} ${texte.variable} ${await savedTheme()} ${(await cookies()).has("td_calm") ? "calm" : ""}`}>
       <body>
-        <LangProvider lang={lang}>
+        <LangProvider lang={lang} direct={isDirectMode()}>
           <a href="#contenu" className="skip">{lang === "en" ? "Skip to content" : "Aller au contenu"}</a>
           {isDemoMode() && <DemoBanner />}
           {children}

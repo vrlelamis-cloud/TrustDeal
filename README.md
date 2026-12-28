@@ -6,6 +6,8 @@ Application web qui sécurise les ventes entre particuliers au Cameroun (FCFA, f
 
 > **Version de démonstration.** Le partenaire de paiement, les emails et les SMS sont simulés. Aucun argent réel ne circule. Ne l'utilise pas pour de vraies ventes avant d'avoir lu [docs/JURIDIQUE.md](docs/JURIDIQUE.md).
 
+**Deux versions, un seul code.** `PAYMENT_PROVIDER=sandbox` : démo, tout est simulé. `PAYMENT_PROVIDER=direct` : version officielle, l'acheteur paie le vendeur lui-même (voir `docs/MISE-EN-LIGNE.md`).
+
 ## Installer
 
 Il faut Node.js 22 ou plus et une base PostgreSQL 14 ou plus.

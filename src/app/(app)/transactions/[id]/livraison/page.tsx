@@ -30,7 +30,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         </Section>
       ) : d.status === "SHIPMENT_AUTHORIZED" && d.role === "SELLER" ? (
         <Section title={t("Déclare l'envoi", "Declare the shipment")}><div className="mt-4"><ShipForm id={id} /></div></Section>
-      ) : <Empty title={t("Pas encore expédié", "Not shipped yet")}>{d.status === "SHIPMENT_AUTHORIZED" ? t("Le vendeur a été prévenu que le paiement est confirmé.", "The seller has been told that payment is confirmed.") : t("L'expédition commence après la confirmation du paiement.", "Shipping starts once payment is confirmed.")}</Empty>}
+      ) : <Empty title={t("Pas encore expédié", "Not shipped yet")}>{d.status === "SHIPMENT_AUTHORIZED" ? d.payTiming ? t("Le vendeur doit livrer le produit.", "The seller must deliver the item.") : t("Le vendeur a été prévenu que le paiement est confirmé.", "The seller has been told that payment is confirmed.") : t("L'expédition commence après la confirmation du paiement.", "Shipping starts once payment is confirmed.")}</Empty>}
       {d.status === "DISPUTED" && <Notice tone="red">{t("Un litige est en cours. La réception ne peut pas être confirmée.", "A dispute is open. Delivery cannot be confirmed.")}</Notice>}
       {d.status === "SHIPPED" && d.role === "BUYER" && <ButtonLink href={`/transactions/${id}/reception`}>{t("J'ai reçu le produit", "I received the item")}</ButtonLink>}
       {(d.status === "SHIPPED" || d.status === "SHIPMENT_AUTHORIZED") && <ButtonLink variant="ghost" href={`/transactions/${id}/litige`}>{t("Signaler un problème", "Report a problem")}</ButtonLink>}

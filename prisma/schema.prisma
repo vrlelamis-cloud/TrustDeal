@@ -92,8 +92,24 @@ enum TransactionStatus {
   RECEIVED
   DISPUTED
   PAYOUT_CONFIRMED
+  /// Paiement direct : le vendeur a déclaré avoir reçu l'argent, ou l'acheteur déjà payé a reçu le produit
+  COMPLETED
   CANCELLED
   REFUNDED
+}
+
+/// Paiement direct entre les deux personnes. Absent : l'argent passe par un prestataire.
+enum PayTiming {
+  ON_DELIVERY
+  BEFORE_SHIPPING
+}
+
+/// Moyen déclaré par l'acheteur. TrustDeal ne vérifie pas ce paiement.
+enum DirectMethod {
+  CASH
+  MTN_MOMO
+  ORANGE_MONEY
+  OTHER
 }
 
 enum ActorType {
@@ -148,6 +164,8 @@ enum DisputeOutcome {
   REFUND_BUYER
   RELEASE_SELLER
   RESUME_TRANSACTION
+  CANCEL_DEAL
+  COMPLETE_DEAL
 }
 
 enum NotificationType {
@@ -155,6 +173,7 @@ enum NotificationType {
   TRANSACTION_ACCEPTED
   PAYMENT_CONFIRMED
   PAYMENT_FAILED
+  PAYMENT_DECLARED
   SHIPMENT_DECLARED
   RECEIPT_CONFIRMED
   DISPUTE_OPENED
@@ -347,6 +366,15 @@ model Transaction {
   deliveryCity      String
   deliveryMethod    DeliveryMethod
   receiptConditions String
+
+  // Paiement direct (sans argent gardé)
+  payTiming      PayTiming?
+  /// Où payer le vendeur. Montré seulement à l'acheteur qui a accepté.
+  payTo          String?
+  declaredMethod DirectMethod?
+  declaredRef    String?
+  declaredAt     DateTime?
+  sellerPaidAt   DateTime?
 
   buyerAcceptedTermsAt DateTime?
   completedAt          DateTime?

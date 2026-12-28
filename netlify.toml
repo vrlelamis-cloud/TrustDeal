@@ -1,0 +1,10 @@
+# Version officielle (paiement direct, sans argent gardé). Voir docs/MISE-EN-LIGNE.md
+[build]
+  command = "node scripts/netlify-build.mjs"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+  NPM_FLAGS = "--include=dev"
+  # Trouvé par l'analyse automatique : ce nom d'éditeur est public, ce n'est pas un secret
+  SECRETS_SCAN_OMIT_KEYS = "PUBLISHER,GMAIL_USER"

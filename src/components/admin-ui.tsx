@@ -26,7 +26,7 @@ export function ReasonAction({ path, field = "reason", options, open: opener }: 
     </form>
   );
 }
-export function ResolveForm({ id, seller, buyer }: { id: string; seller: string; buyer: string }) {
+export function ResolveForm({ id, seller, buyer, direct }: { direct: boolean; id: string; seller: string; buyer: string }) {
   const { t, lang } = useI18n();
   const router = useRouter();
   const { busy, error, fields, run } = useSubmit();
@@ -34,7 +34,7 @@ export function ResolveForm({ id, seller, buyer }: { id: string; seller: string;
   return (
     <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); void run(async (call) => { await call(`/admin/disputes/${id}/resolve`, { body: { outcome: outcome || undefined, reason } }); router.refresh(); }); }}>
       <Choices<DisputeOutcome> legend={t("Décision", "Decision")} value={outcome} onChange={setOutcome} error={fields.outcome} options={[
-        { value: "REFUND_BUYER", label: pick(OUTCOME.REFUND_BUYER, lang), detail: buyer }, { value: "RELEASE_SELLER", label: pick(OUTCOME.RELEASE_SELLER, lang), detail: seller },
+        ...(direct ? [{ value: "CANCEL_DEAL" as const, label: pick(OUTCOME.CANCEL_DEAL, lang), detail: t("Aucun argent n'est rendu par TrustDeal", "TrustDeal returns no money") }, { value: "COMPLETE_DEAL" as const, label: pick(OUTCOME.COMPLETE_DEAL, lang) }] : [{ value: "REFUND_BUYER" as const, label: pick(OUTCOME.REFUND_BUYER, lang), detail: buyer }, { value: "RELEASE_SELLER" as const, label: pick(OUTCOME.RELEASE_SELLER, lang), detail: seller }]),
         { value: "RESUME_TRANSACTION", label: pick(OUTCOME.RESUME_TRANSACTION, lang), detail: t("Les parties se sont mises d'accord", "The parties reached an agreement") }]} />
       <Area label={t("Justification, visible par les deux parties", "Justification, visible to both parties")} value={reason} error={fields.reason} onChange={(e) => setReason(e.target.value)} />
       <FormError error={error} />

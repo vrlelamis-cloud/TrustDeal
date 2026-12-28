@@ -3,7 +3,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { isDemoMode } from "@/lib/env";
 import { conflict, notFound } from "@/lib/errors";
-import { FUNDS_HELD } from "@/lib/status";
+import { DONE, FUNDS_HELD } from "@/lib/status";
 import { audit } from "../audit";
 import type { SessionUser } from "../session";
 import { getSettings } from "../settings";
@@ -12,20 +12,21 @@ import { requestOutflow } from "./payments";
 /** Tout vient de la base. En réel, les transactions de démo sont exclues. */
 export async function stats() {
   const scope: Prisma.TransactionWhereInput = isDemoMode() ? {} : { isDemo: false };
-  const paid: Prisma.TransactionWhereInput = { ...scope, status: { in: [...FUNDS_HELD, "PAYOUT_CONFIRMED"] } };
+  const paid: Prisma.TransactionWhereInput = { ...scope, status: { in: [...FUNDS_HELD, "PAYOUT_CONFIRMED"] }, payTiming: null };
   const [users, transactions, volume, commissions, disputes, completed, reports, identities, byStatus] = await Promise.all([
     db.user.count({ where: { status: { not: "DELETED" }, ...(isDemoMode() ? {} : { isDemo: false }) } }),
     db.transaction.count({ where: scope }),
     db.transaction.aggregate({ where: paid, _sum: { priceXaf: true } }),
     db.transaction.aggregate({ where: { ...scope, status: "PAYOUT_CONFIRMED" }, _sum: { commissionXaf: true } }),
     db.dispute.count({ where: { transaction: scope, status: { in: ["OPEN", "UNDER_REVIEW", "INFO_REQUIRED"] } } }),
-    db.transaction.count({ where: { ...scope, status: "PAYOUT_CONFIRMED" } }),
+    db.transaction.count({ where: { ...scope, status: { in: [...DONE] } } }),
     db.report.count({ where: { status: "OPEN" } }),
     db.userVerification.count({ where: { type: "IDENTITY", status: "PENDING" } }),
     db.transaction.groupBy({ by: ["status"], where: scope, _count: true }),
   ]);
+  const declared = await db.transaction.aggregate({ where: { ...scope, status: "COMPLETED" }, _sum: { priceXaf: true } });
   return {
-    users, transactions, volumeXaf: volume._sum.priceXaf ?? 0, commissionsXaf: commissions._sum.commissionXaf ?? 0,
+    declaredXaf: declared._sum.priceXaf ?? 0, users, transactions, volumeXaf: volume._sum.priceXaf ?? 0, commissionsXaf: commissions._sum.commissionXaf ?? 0,
     disputes, completed, reports, identities, byStatus: byStatus.map((s) => ({ status: s.status, count: s._count })),
   };
 }
@@ -48,7 +49,7 @@ export const listAllTransactions = (q: string, page: number) => {
   const where: Prisma.TransactionWhereInput = q ? { OR: [{ reference: like(q) }, { product: { name: like(q) } }] } : {};
   return paged(page, (skip, take) => db.transaction.findMany({
     where, skip, take, orderBy: { createdAt: "desc" },
-    select: { id: true, reference: true, status: true, totalPaidXaf: true, commissionXaf: true, isDemo: true, createdAt: true, product: { select: { name: true } }, seller: { select: { firstName: true, lastName: true } }, buyer: { select: { firstName: true, lastName: true } } },
+    select: { id: true, reference: true, status: true, totalPaidXaf: true, commissionXaf: true, isDemo: true, payTiming: true, createdAt: true, product: { select: { name: true } }, seller: { select: { firstName: true, lastName: true } }, buyer: { select: { firstName: true, lastName: true } } },
   }), () => db.transaction.count({ where }));
 };
 export const getAdminTransaction = async (id: string) => {

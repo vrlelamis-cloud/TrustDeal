@@ -1,7 +1,9 @@
 import type { TokenPurpose, VerificationType } from "@/generated/prisma/enums";
 import type { z } from "zod";
 import { db, isUniqueViolation, type Tx } from "@/lib/db";
-import { env } from "@/lib/env";
+import { env, isDirectMode } from "@/lib/env";
+import { ALL_PERMISSIONS } from "@/lib/permissions";
+import { CLOSED } from "@/lib/status";
 import { AppError, conflict, notFound } from "@/lib/errors";
 import type { registerSchema } from "@/lib/validation";
 import { audit } from "../audit";
@@ -140,6 +142,11 @@ export async function verifyEmail(token: string) {
       await tx.user.update({ where: { id: u.id }, data: { emailVerifiedAt: new Date() } });
       await approve(tx, u.id, "EMAIL", "email-link");
       await audit({ action: "auth.email_verified", actorId: u.id }, tx);
+      // Version officielle : la personne qui prouve posséder l'adresse de contact devient l'administrateur, si aucun n'existe
+      if (isDirectMode() && u.email === env().CONTACT_EMAIL && !(await tx.user.count({ where: { role: "ADMIN" } }))) {
+        await tx.user.update({ where: { id: u.id }, data: { role: "ADMIN", permissions: ALL_PERMISSIONS } });
+        await audit({ action: "admin.created", actorType: "SYSTEM", targetType: "User", targetId: u.id }, tx);
+      }
     }
     return u;
   });
@@ -231,7 +238,10 @@ export async function loginWithCode(phone: string, code: string, meta: { ipHash:
 
 /* ---------- Identité : contrôle humain uniquement ---------- */
 
+/** Pas de pièce d'identité en version officielle tant que la conservation et le contrôle ne sont pas validés (docs/JURIDIQUE.md). */
+export const identityOpen = () => !isDirectMode();
 export async function submitIdentity(user: SessionUser, documentId: string) {
+  if (!identityOpen()) throw notFound();
   await db.$transaction(async (tx) => {
     const open = await tx.userVerification.findFirst({ where: { userId: user.id, type: "IDENTITY", status: { in: ["PENDING", "APPROVED"] } } });
     if (open) throw conflict("Une demande est déjà en cours ou validée.", "A request is already pending or approved.");
@@ -267,10 +277,12 @@ export async function deleteAccount(user: SessionUser, password: string) {
     throw new AppError(400, "BAD_PASSWORD", "Mot de passe incorrect.", "Wrong password.");
   if (row.role === "ADMIN") throw conflict("Un compte administrateur ne se supprime pas ici.", "An administrator account cannot be deleted here.");
   const open = await db.transaction.count({
-    where: { OR: [{ sellerId: user.id }, { buyerId: user.id }], status: { notIn: ["PAYOUT_CONFIRMED", "CANCELLED", "REFUNDED"] } },
+    where: { OR: [{ sellerId: user.id }, { buyerId: user.id }], status: { notIn: [...CLOSED] } },
   });
   if (open) throw conflict("Termine ou annule d'abord tes transactions en cours.", "Finish or cancel your open deals first.");
   await db.$transaction(async (tx) => {
+    await tx.transaction.updateMany({ where: { sellerId: user.id }, data: { payTo: null } }); // numéro et nom du compte
+    await tx.transaction.updateMany({ where: { buyerId: user.id }, data: { declaredRef: null } });
     await tx.user.update({
       where: { id: user.id },
       data: {

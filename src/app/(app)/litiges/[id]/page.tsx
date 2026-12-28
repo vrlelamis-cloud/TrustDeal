@@ -15,7 +15,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   return (
     <div className="grid gap-7">
       <PageTitle back="/litiges" backLabel={t("Litiges", "Disputes")} title={d.transaction.product} />
-      <div className="-mt-4 flex items-center gap-4"><DealSeal seed={d.transaction.reference} status={d.transaction.status} mini className="size-20 shrink-0" /><p className="min-w-0"><b className="block">{t("Où est l'argent ?", "Where is the money?")}</b>{whereIsTheMoney(d.transaction.status, t)}</p></div>
+      <div className="-mt-4 flex items-center gap-4"><DealSeal seed={d.transaction.reference} status={d.transaction.status} timing={d.transaction.payTiming} mini className="size-20 shrink-0" /><p className="min-w-0"><b className="block">{t("Où est l'argent ?", "Where is the money?")}</b>{whereIsTheMoney(d.transaction.status, t, d.transaction.payTiming)}</p></div>
       {d.status === "INFO_REQUIRED" && <Notice tone="amber" title={t("L'équipe a besoin d'informations", "The team needs information")}>{t("Réponds ci-dessous pour faire avancer le dossier.", "Reply below to move the case forward.")}</Notice>}
       <DisputeView d={d} lang={lang} t={t} />
       {d.active && <Section title={t("Répondre", "Reply")}><div className="mt-4"><DisputeReply id={id} /></div></Section>}

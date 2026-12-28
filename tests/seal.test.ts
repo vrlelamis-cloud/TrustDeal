@@ -1,3 +1,7 @@
+import type { PayTiming } from "@/generated/prisma/enums";
+import { whereIsTheMoney } from "@/components/deal-header";
+import { sealState } from "@/lib/seal";
+import { DIRECT } from "@/lib/status";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { TransactionStatus } from "@/generated/prisma/enums";
@@ -32,7 +36,7 @@ describe("sceau", () => {
   it("les moitiés se rapprochent à chaque étape et ne se touchent qu'à la réception", () => {
     const way = (["AWAITING_BUYER", "AWAITING_PAYMENT", "PAYMENT_CONFIRMED", "SHIPPED", "RECEIVED"] as const).map((s) => SEAL[s].gap);
     expect(way).toEqual([...way].sort((a, b) => b - a));
-    expect(Object.entries(SEAL).filter(([, s]) => s.gap === 0).map(([k]) => k).sort()).toEqual(["PAYOUT_CONFIRMED", "RECEIVED"]);
+    expect(Object.entries(SEAL).filter(([, s]) => s.gap === 0).map(([k]) => k).sort()).toEqual(["COMPLETED", "PAYOUT_CONFIRMED", "RECEIVED"]);
   });
 });
 
@@ -77,5 +81,19 @@ describe("couleurs", () => {
     for (const b of ["--buyer", "--safe", "--alert"]) expect(ratio("#ffffff", c[b]), `blanc sur ${b}`).toBeGreaterThanOrEqual(4.5);
     for (const bg of ["--page", "--surface"]) expect(ratio(c["--field"], c[bg]), `bord de champ sur ${bg}`).toBeGreaterThanOrEqual(3);
     expect(ratio("#0b1733", c["--coin"])).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe("où est l'argent, en paiement direct", () => {
+  const t = (fr: string) => fr;
+  it("ne dit « confirmé par le vendeur » que lorsque le vendeur a répondu oui", () => {
+    const says = (s: TransactionStatus, w: PayTiming) => /vendeur, qui l'a confirmé/.test(whereIsTheMoney(s, t, w));
+    for (const w of ["ON_DELIVERY", "BEFORE_SHIPPING"] as const) {
+      const yes = (Object.keys(SEAL) as TransactionStatus[]).filter((s) => !["PAYMENT_CONFIRMED", "PAYOUT_CONFIRMED", "REFUNDED"].includes(s) && says(s, w));
+      expect(yes).toEqual(w === "ON_DELIVERY" ? [] : ["SHIPMENT_AUTHORIZED", "SHIPPED"]);
+    }
+  });
+  it("aucun statut direct ne place la pièce chez un partenaire", () => {
+    for (const w of ["ON_DELIVERY", "BEFORE_SHIPPING"] as const) for (const s of Object.keys(DIRECT[w]) as TransactionStatus[]) expect(["held", "blocked"]).not.toContain(sealState(s, w).place);
   });
 });

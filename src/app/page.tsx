@@ -9,7 +9,7 @@ import { Seal } from "@/components/seal";
 import { SplashRedirect } from "@/components/splash-redirect";
 import { TwoPhones } from "@/components/two-phones";
 import { Questions } from "@/components/ui";
-import { isDemoMode } from "@/lib/env";
+import { isDemoMode, isDirectMode } from "@/lib/env";
 import { sealArt } from "@/lib/seal";
 import { currentUser, i18n } from "@/server/page";
 import { questions } from "@/server/questions";
@@ -21,7 +21,11 @@ export default async function Home() {
   const { t, lang } = await i18n();
   const [settings, qa] = await Promise.all([getSettings(), questions(t, lang)]);
   const rate = (settings.commissionBps / 100).toLocaleString(lang === "en" ? "en-GB" : "fr-FR");
-  const sides = [
+  const direct = isDirectMode();
+  const sides = direct ? [
+    { who: t("Tu achètes", "You buy"), tone: "text-buyer-ink", lines: [t("Tu vois le produit, le prix et les conditions avant de dire oui.", "You see the item, price and terms before saying yes."), t("Tu vérifies le produit, puis tu paies le vendeur.", "You check the item, then pay the seller."), t("S'il n'est pas conforme, tu le refuses et tu gardes ton argent.", "If it is not as described, you refuse it and keep your money.")] },
+    { who: t("Tu vends", "You sell"), tone: "text-safe-ink", lines: [t("Tu crées la vente et tu envoies le lien sur WhatsApp.", "You create the deal and send the link on WhatsApp."), t("L'acheteur a accepté le prix par écrit avant que tu te déplaces.", "The buyer accepted the price in writing before you travel."), t("Chaque vente terminée avec une nouvelle personne fait monter ton TrustScore.", "Every completed deal with a new person raises your TrustScore.")] },
+  ] : [
     { who: t("Tu achètes", "You buy"), tone: "text-buyer-ink", lines: [t("Tu vois le produit, le prix et les conditions avant de payer.", "You see the item, price and terms before paying."), t("Tu vérifies le produit avant de confirmer.", "You check the item before confirming."), t("S'il y a un problème, tu ouvres un litige et l'argent reste bloqué.", "If something is wrong, you open a dispute and the money stays on hold.")] },
     { who: t("Tu vends", "You sell"), tone: "text-safe-ink", lines: [t("Tu crées la vente et tu envoies le lien sur WhatsApp.", "You create the deal and send the link on WhatsApp."), t("Tu expédies seulement quand le paiement est confirmé.", "You ship only once the payment is confirmed."), t("Tu es payé dès que l'acheteur confirme.", "You are paid as soon as the buyer confirms.")] },
   ];
@@ -35,13 +39,20 @@ export default async function Home() {
       <main id="contenu">
         <Hero />
         <Exchange />
-        <section className="mx-auto max-w-6xl px-5 py-16 lg:grid lg:grid-cols-[1fr_1.35fr] lg:gap-20 lg:px-8 lg:py-28">
+        {direct ? <section className="mx-auto max-w-6xl px-5 py-16 lg:grid lg:grid-cols-[1fr_1.35fr] lg:gap-20 lg:px-8 lg:py-28">
+          <div><h2 className="text-title">{t("Gratuit au lancement, et clair sur ses limites", "Free at launch, and clear about its limits")}</h2><p className="mt-4 max-w-[32rem] text-lg text-soft">{t("Aucune commission et aucun abonnement aujourd'hui. Si cela change, tu le sauras avant.", "No fee and no subscription today. If that changes, you will know first.")}</p></div>
+          <dl className="mt-7 divide-y divide-line border-y-2 border-ink text-lg lg:mt-0">{[
+            [t("TrustDeal écrit l'accord", "TrustDeal writes the deal down"), t("Produit, prix, conditions et dates : les deux personnes voient la même chose.", "Item, price, terms and dates: both people see the same thing.")],
+            [t("TrustDeal garde l'historique", "TrustDeal keeps the history"), t("Avis, ventes terminées et problèmes signalés restent liés au compte.", "Reviews, completed deals and reported problems stay with the account.")],
+            [t("TrustDeal ne garde pas l'argent", "TrustDeal does not hold the money"), t("Tu paies la personne directement. L'équipe ne peut donc pas te rembourser.", "You pay the person directly. So the team cannot refund you.")],
+          ].map(([a, b]) => <div key={a} className="py-4"><dt className="font-bold">{a}</dt><dd className="mt-1 text-soft">{b}</dd></div>)}</dl>
+        </section> : <section className="mx-auto max-w-6xl px-5 py-16 lg:grid lg:grid-cols-[1fr_1.35fr] lg:gap-20 lg:px-8 lg:py-28">
           <div>
             <h2 className="text-title">{t("Tu connais le prix exact avant de dire oui", "You know the exact price before saying yes")}</h2>
             <p className="mt-4 max-w-[32rem] text-lg text-soft">{t(`Une seule commission, ${rate} % du prix du produit. Le vendeur choisit qui la paie.`, `One single fee, ${rate}% of the item price. The seller chooses who pays it.`)}</p>
           </div>
           <div className="mt-7 lg:mt-0"><FeeLedger /></div>
-        </section>
+        </section>}
         <TwoPhones />
         <section className="pt-16 lg:pt-28">
           <h2 className="mx-auto max-w-6xl px-5 text-title lg:px-8"><span className="block max-w-[40rem]">{t("Chacun sait quoi faire, et quand", "Everyone knows what to do, and when")}</span></h2>

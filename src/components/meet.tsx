@@ -10,7 +10,7 @@ import { Button, ButtonLink, Notice } from "./ui";
 const TURN = 60_000; // un tour par minute : lent, pour que deux téléphones restent accordés malgré le réseau
 
 /** Mode Rencontre : même code et même dessin sur les deux téléphones, réglés sur l'heure du serveur. */
-export function Meet({ id, seed, role, next }: { id: string; seed: string; role: "BUYER" | "SELLER"; next: { href: string; label: string } }) {
+export function Meet({ id, seed, role, next, direct = false }: { direct?: boolean; id: string; seed: string; role: "BUYER" | "SELLER"; next: { href: string; label: string } }) {
   const { t } = useI18n();
   const [info, setInfo] = useState<{ codes: string[]; first: number; ms: number; offset: number } | null>(null);
   const [now, setNow] = useState(0), [error, setError] = useState<ApiError | null>(null), [differs, setDiffers] = useState(false), [size, setSize] = useState(300);
@@ -74,7 +74,7 @@ export function Meet({ id, seed, role, next }: { id: string; seed: string; role:
       <div className="grid gap-3 px-5 pb-6">
         {error && <Notice tone="red">{error.message} <button type="button" onClick={() => void sync()} className="min-h-11 font-bold underline">{t("Réessayer", "Try again")}</button></Notice>}
         {differs ? (
-          <Notice tone="red" title={t("Arrête l'échange", "Stop the exchange")}>{buyer ? t("Ne confirme rien. L'argent reste gardé par le partenaire.", "Do not confirm anything. The partner still holds the money.") : t("Garde le produit. L'argent reste gardé par le partenaire.", "Keep the item. The partner still holds the money.")} <a className="font-bold underline" href={`/signaler?transaction=${id}`}>{t("Prévenir l'équipe", "Tell the team")}</a> <button type="button" onClick={() => setDiffers(false)} className="mt-1 block min-h-11 font-bold underline">{t("Comparer à nouveau", "Compare again")}</button></Notice>
+          <Notice tone="red" title={t("Arrête l'échange", "Stop the exchange")}>{direct ? (buyer ? t("Ne paie rien et ne confirme rien.", "Do not pay or confirm anything.") : t("Garde le produit.", "Keep the item.")) : buyer ? t("Ne confirme rien. L'argent reste gardé par le partenaire.", "Do not confirm anything. The partner still holds the money.") : t("Garde le produit. L'argent reste gardé par le partenaire.", "Keep the item. The partner still holds the money.")} <a className="font-bold underline" href={`/signaler?transaction=${id}`}>{t("Prévenir l'équipe", "Tell the team")}</a> <button type="button" onClick={() => setDiffers(false)} className="mt-1 block min-h-11 font-bold underline">{t("Comparer à nouveau", "Compare again")}</button></Notice>
         ) : (
           <><ButtonLink href={next.href}>{next.label}</ButtonLink><Button variant="ghost" onClick={() => setDiffers(true)}>{t("Le code est différent", "The code is different")}</Button></>
         )}

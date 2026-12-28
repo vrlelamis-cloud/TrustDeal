@@ -1,6 +1,6 @@
 import { z } from "zod";
 import {
-  DeliveryMethod, DisputeOutcome, DisputeReason, FeePayer, PaymentMethod, ProductCategory, ReportReason,
+  DeliveryMethod, DirectMethod, DisputeOutcome, DisputeReason, FeePayer, PaymentMethod, PayTiming, ProductCategory, ReportReason,
 } from "@/generated/prisma/enums";
 import { MAX_DELIVERY_FEE_XAF, MAX_PRICE_XAF, MIN_PRICE_XAF } from "./money";
 
@@ -71,6 +71,8 @@ export const createTransactionSchema = z.object({
   deliveryMethod: z.enum(DeliveryMethod, m("Choisis un mode de livraison", "Choose a delivery method")),
   receiptConditions: text(5, 1000),
   invitedEmail: emailSchema.optional(),
+  payTiming: z.enum(PayTiming, m("Choisis quand l'acheteur paie", "Choose when the buyer pays")).optional(),
+  payTo: text(0, 160).optional(),
 });
 export type CreateTransactionInput = z.infer<typeof createTransactionSchema>;
 
@@ -84,7 +86,11 @@ export const sandboxSchema = z.object({ outcome: z.enum(["success", "failure"]) 
 export const shipSchema = z.object({
   carrier: text(2, 80), trackingNumber: text(0, 80).optional(), note: text(0, 300).optional(),
 });
-export const receiveSchema = z.object({ confirmConform: accept });
+const method = z.enum(DirectMethod, m("Choisis un moyen de paiement", "Choose a payment method"));
+/** `method` : demandé quand l'acheteur paie à la remise, sans prestataire. */
+export const receiveSchema = z.object({ confirmConform: accept, method: method.optional(), reference: text(0, 80).optional() });
+export const declarePaymentSchema = z.object({ method, reference: text(0, 80).optional() });
+export const answerPaymentSchema = z.object({ received: z.boolean() });
 export const openDisputeSchema = z.object({
   reason: z.enum(DisputeReason, m("Choisis un motif", "Choose a reason")),
   description: text(20, 2000),

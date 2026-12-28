@@ -1,6 +1,6 @@
 import type {
-  DeliveryMethod, DisputeOutcome, DisputeReason, DisputeStatus, FeePayer, PaymentKind, PaymentMethod,
-  PaymentStatus, ProductCategory, ReportReason, ReportStatus, TransactionStatus,
+  DeliveryMethod, DirectMethod, DisputeOutcome, DisputeReason, DisputeStatus, FeePayer, PaymentKind, PaymentMethod,
+  PaymentStatus, PayTiming, ProductCategory, ReportReason, ReportStatus, TransactionStatus,
 } from "@/generated/prisma/enums";
 import type { Lang } from "./i18n";
 
@@ -17,14 +17,25 @@ export const STATUS: L<TransactionStatus> = {
   RECEIVED: ["Produit reçu", "Received"],
   DISPUTED: ["Litige ouvert", "Dispute open"],
   PAYOUT_CONFIRMED: ["Versement confirmé", "Seller paid"],
+  COMPLETED: ["Vente terminée", "Deal complete"],
   CANCELLED: ["Annulé", "Cancelled"],
   REFUNDED: ["Remboursé", "Refunded"],
 };
+/** Paiement direct : mêmes étapes, autres mots, car personne ne garde l'argent. */
+const DIRECT_STATUS: Partial<L<TransactionStatus>> = {
+  AWAITING_PAYMENT: ["Paiement attendu", "Payment expected"],
+  PAYMENT_PROCESSING: ["Paiement à confirmer", "Payment to confirm"],
+  SHIPMENT_AUTHORIZED: ["Au vendeur de livrer", "Seller to deliver"],
+  SHIPPED: ["Produit en route", "On its way"],
+  RECEIVED: ["Argent à confirmer", "Money to confirm"],
+  DISPUTED: ["Problème signalé", "Problem reported"],
+};
+export const statusLabel = (s: TransactionStatus, direct: boolean, lang: Lang) => pick((direct && DIRECT_STATUS[s]) || STATUS[s], lang);
 /** La couleur dit à qui c'est le tour : bleu l'acheteur, vert le vendeur, ambre une attente, rouge un blocage, gris personne. */
 export const STATUS_TONE: Record<TransactionStatus, "blue" | "green" | "red" | "amber" | "grey"> = {
   AWAITING_BUYER: "grey", AWAITING_PAYMENT: "blue", PAYMENT_PROCESSING: "amber", PAYMENT_CONFIRMED: "green",
   SHIPMENT_AUTHORIZED: "green", SHIPPED: "blue", RECEIVED: "amber", DISPUTED: "red",
-  PAYOUT_CONFIRMED: "green", CANCELLED: "grey", REFUNDED: "grey",
+  PAYOUT_CONFIRMED: "green", COMPLETED: "green", CANCELLED: "grey", REFUNDED: "grey",
 };
 export const CATEGORY: L<ProductCategory> = {
   PHONES: ["Téléphones", "Phones"],
@@ -49,6 +60,16 @@ export const FEE_PAYER: L<FeePayer> = {
 export const METHOD: L<PaymentMethod> = {
   MTN_MOMO: ["MTN Mobile Money", "MTN Mobile Money"],
   ORANGE_MONEY: ["Orange Money", "Orange Money"],
+};
+export const PAY_TIMING: L<PayTiming> = {
+  ON_DELIVERY: ["À la remise, après vérification", "On handover, after checking"],
+  BEFORE_SHIPPING: ["Avant l'envoi", "Before shipping"],
+};
+export const DIRECT_METHOD: L<DirectMethod> = {
+  MTN_MOMO: ["MTN Mobile Money", "MTN Mobile Money"],
+  ORANGE_MONEY: ["Orange Money", "Orange Money"],
+  CASH: ["Espèces", "Cash"],
+  OTHER: ["Autre moyen", "Other"],
 };
 export const PAYMENT_KIND: L<PaymentKind> = {
   COLLECTION: ["Paiement de l'acheteur", "Buyer payment"],
@@ -79,6 +100,8 @@ export const OUTCOME: L<DisputeOutcome> = {
   REFUND_BUYER: ["Rembourser l'acheteur", "Refund the buyer"],
   RELEASE_SELLER: ["Verser au vendeur", "Pay the seller"],
   RESUME_TRANSACTION: ["Reprendre la transaction", "Resume the transaction"],
+  CANCEL_DEAL: ["Annuler la vente", "Cancel the deal"],
+  COMPLETE_DEAL: ["Considérer la vente comme terminée", "Treat the deal as complete"],
 };
 export const REPORT_REASON: L<ReportReason> = {
   SUSPECTED_FRAUD: ["Arnaque présumée", "Suspected scam"],

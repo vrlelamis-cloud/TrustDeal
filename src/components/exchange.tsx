@@ -16,9 +16,13 @@ export const Parcel = ({ className = "" }: { className?: string }) => (
  * sans script, avec les animations réduites ou si la page s'ouvre déjà ici, tout reste visible et lisible.
  */
 export function Exchange() {
-  const { t } = useI18n();
+  const { t, direct } = useI18n();
   const root = useRef<HTMLElement>(null);
-  const steps = [
+  const steps = direct ? [
+    { title: t("Vous êtes d'accord", "You both agree"), text: t("Le vendeur crée la vente et envoie un lien. L'acheteur lit le prix et les conditions, puis accepte. Tout reste écrit.", "The seller creates the deal and sends a link. The buyer reads the price and terms, then accepts. It all stays in writing."), where: t("L'argent est chez l'acheteur", "The money is with the buyer") },
+    { title: t("Le produit arrive d'abord", "The item comes first"), text: t("L'acheteur reçoit le produit et le vérifie. Il ne paie rien avant.", "The buyer receives the item and checks it. They pay nothing before."), where: t("L'argent est encore chez l'acheteur", "The money is still with the buyer") },
+    { title: t("Vérifié, puis payé", "Checked, then paid"), text: t("L'acheteur paie le vendeur directement. Le vendeur confirme avoir reçu l'argent, et chacun garde la trace de la vente.", "The buyer pays the seller directly. The seller confirms the money arrived, and both keep a record of the deal."), where: t("L'argent est chez le vendeur", "The money is with the seller") },
+  ] : [
     { title: t("Vous êtes d'accord", "You both agree"), text: t("Le vendeur crée la vente et envoie un lien. L'acheteur lit le prix et les conditions, puis accepte.", "The seller creates the deal and sends a link. The buyer reads the price and terms, then accepts."), where: t("L'argent est chez l'acheteur", "The money is with the buyer") },
     { title: t("L'argent attend, le colis voyage", "The money waits, the parcel travels"), text: t("L'acheteur paie. Le partenaire garde la somme pendant que le vendeur expédie.", "The buyer pays. The partner holds the amount while the seller ships."), where: t("L'argent est chez le partenaire", "The money is with the partner") },
     { title: t("Vérifié, puis versé", "Checked, then paid"), text: t("L'acheteur ouvre le colis et confirme. Le versement part au vendeur. En cas de problème, un litige bloque l'argent.", "The buyer opens the parcel and confirms. The payout goes to the seller. If something is wrong, a dispute keeps the money on hold."), where: t("L'argent est chez le vendeur", "The money is with the seller") },
@@ -49,14 +53,14 @@ export function Exchange() {
           .fromTo("[data-half=left]", { x: () => -apart() }, { x: 0, duration: 1, immediateRender: true }, 4.2)
           .fromTo("[data-half=right]", { x: apart }, { x: 0, duration: 1, immediateRender: true }, 4.2)
           // La pièce et le colis se mesurent depuis leur place finale, sur la moitié de la personne qui les reçoit
-          .fromTo("[data-coin]", { x: () => -far() - near() }, { x: () => -near(), duration: 0.8 }, 0.9)
+          .fromTo("[data-coin]", { x: () => -far() - near(), y: () => (direct ? -D() * 0.17 : 0) }, { x: () => (direct ? -far() - near() : -near()), duration: 0.8 }, 0.9)
           .fromTo("[data-parcel]", { x: () => far() + near() }, { x: () => near() - far(), duration: 1.3 }, 1.9)
           .to("[data-parcel]", { y: () => D() * 0.29, duration: 0.65, ease: "sine.out" }, 1.9)
-          .to("[data-parcel]", { y: 0, duration: 0.65, ease: "sine.in" }, 2.55)
+          .to("[data-parcel]", { y: () => (direct ? D() * 0.17 : 0), duration: 0.65, ease: "sine.in" }, 2.55)
           .from("[data-check]", { scale: 0, duration: 0.15 }, 3.3)
           .to("[data-coin]", { x: () => far() - near(), duration: 0.65 }, 3.5)
           .to("[data-place]", { autoAlpha: 0, duration: 0.2 }, 3.6)
-          .to("[data-coin], [data-parcel]", { x: 0, duration: 1 }, 4.2)
+          .to("[data-coin], [data-parcel]", { x: 0, y: 0, duration: 1 }, 4.2)
           .from("[data-seam]", { autoAlpha: 0, duration: 0.2 }, 5.1)
           .to({}, { duration: 0.25 });
         stage.dataset.step = "0"; stage.dataset.rings = "0";
@@ -68,18 +72,18 @@ export function Exchange() {
     const seen = new IntersectionObserver(([e]) => { if (e.isIntersecting) { seen.disconnect(); void start(); } }, { rootMargin: "900px 0px" });
     seen.observe(el);
     return () => { gone = true; seen.disconnect(); undo(); };
-  }, []);
+  }, [direct]);
 
   const object = "absolute top-1/2 left-1/2 will-change-transform";
   return (
     <section ref={root} id="echange" className="lamp group/ex relative bg-page text-ink">
-      <div className="mx-auto max-w-6xl px-5 pt-16 lg:px-8 lg:pt-24"><h2 className="max-w-[44rem] text-title">{t("L'argent et le colis se croisent. Le partenaire tient la somme entre les deux.", "The money and the parcel cross paths. The partner holds the amount in between.")}</h2></div>
+      <div className="mx-auto max-w-6xl px-5 pt-16 lg:px-8 lg:pt-24"><h2 className="max-w-[44rem] text-title">{direct ? t("Le produit d'abord, l'argent ensuite.", "The item first, the money next.") : t("L'argent et le colis se croisent. Le partenaire tient la somme entre les deux.", "The money and the parcel cross paths. The partner holds the amount in between.")}</h2></div>
       <div data-stage data-step="2" data-rings="4" aria-hidden className="stage z-10 mt-4 overflow-hidden bg-page group-data-live/ex:sticky group-data-live/ex:top-0">
         <div className="flex h-[min(46svh,25rem)] items-center justify-center lg:h-[min(56svh,34rem)]">
           <div data-seal className="relative aspect-square h-[86%] max-w-[82vw]">
             <div data-half="left" className="absolute inset-0 will-change-transform"><Seal seed="50000" only="left" className="size-full" /></div>
             <div data-half="right" className="absolute inset-0 will-change-transform"><Seal seed="50000" only="right" className="size-full" /></div>
-            <span data-place className="invisible absolute inset-[33%] rounded-full border-2 border-dashed border-field group-data-live/ex:visible" />
+            <span data-place className={`${direct ? "hidden" : ""} invisible absolute inset-[33%] rounded-full border-2 border-dashed border-field group-data-live/ex:visible`} />
             <div data-seam className="absolute inset-0"><Seal seed="50000" only="seam" tone="done" className="size-full" /></div>
             <div className="absolute inset-0 -translate-x-[33.500%]"><div data-parcel className={`${object} size-[25%]`}><div className="absolute inset-0 -translate-1/2"><Parcel className="size-full" /><svg data-check viewBox="0 0 24 24" className="absolute -top-[6%] -right-[6%] size-[44%]"><circle cx="12" cy="12" r="11" fill="var(--safe)" /><path d="m7 12.500 3.400 3.400L17 9" fill="none" stroke="#fff" strokeWidth="2.600" strokeLinecap="round" strokeLinejoin="round" /></svg></div></div></div>
             <div className="absolute inset-0 translate-x-[33.500%]"><div data-coin className={`${object} size-[30%]`}><svg viewBox="345 345 310 310" className="absolute inset-0 size-full -translate-1/2"><CoinArt /></svg></div></div>

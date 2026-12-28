@@ -4,7 +4,7 @@ const config: NextConfig = {
   poweredByHeader: false,
   experimental: { authInterrupts: true }, // page 403 dédiée
   // Repère de version, gravé à la construction : sert à proposer la mise à jour
-  env: { NEXT_PUBLIC_BUILD: process.env.VERCEL_DEPLOYMENT_ID || process.env.RENDER_GIT_COMMIT || String(Date.now()) },
+  env: { TD_HOST: process.env.NETLIFY ? "netlify" : "", NEXT_PUBLIC_BUILD: process.env.VERCEL_DEPLOYMENT_ID || process.env.DEPLOY_ID || process.env.RENDER_GIT_COMMIT || String(Date.now()) },
   // Outils de développement que Next.js embarquerait inutilement (surtout visible sur Cloudflare)
   outputFileTracingExcludes: {
     "/*": [

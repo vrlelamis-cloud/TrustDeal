@@ -2,12 +2,17 @@ import { Check, X } from "lucide-react";
 import type { TransactionStatus } from "@/generated/prisma/enums";
 import { formatDateTime } from "@/lib/format";
 import type { Lang, T } from "@/lib/i18n";
-import { pick, STATUS } from "@/lib/labels";
+import { statusLabel } from "@/lib/labels";
 import type { TransactionDetail } from "@/server/services/transactions";
 
 export function Timeline({ d, lang, t }: { d: TransactionDetail; lang: Lang; t: T }) {
   const at = (s: TransactionStatus) => [...d.events].reverse().find((e) => e.toStatus === s)?.createdAt;
-  const steps: [string, Date | undefined][] = [
+  const created: [string, Date | undefined] = [t("Transaction créée", "Deal created"), at("AWAITING_BUYER")], agreed: [string, Date | undefined] = [t("Invitation acceptée", "Invitation accepted"), d.buyerAcceptedTermsAt ?? undefined];
+  const sent: [string, Date | undefined] = [t("Envoi déclaré", "Shipment declared"), d.delivery?.shippedAt], got: [string, Date | undefined] = [t("Produit vérifié par l'acheteur", "Item checked by the buyer"), d.delivery?.receivedAt ?? undefined];
+  const said: [string, Date | undefined] = [t("Paiement déclaré par l'acheteur", "Payment declared by the buyer"), d.declaredAt ?? undefined], money: [string, Date | undefined] = [t("Argent reçu, dit le vendeur", "Money received, says the seller"), d.sellerPaidAt ?? undefined];
+  const ship = d.deliveryMethod === "HAND_DELIVERY" ? [] : [sent];
+  const steps: [string, Date | undefined][] = d.payTiming === "ON_DELIVERY" ? [created, agreed, ...ship, got, said, ...(d.status === "COMPLETED" && !d.sellerPaidAt ? [[t("Vente terminée", "Deal complete"), at("COMPLETED")] as [string, Date | undefined]] : [money])]
+    : d.payTiming ? [created, agreed, said, money, ...ship, got] : [
     [t("Transaction créée", "Deal created"), at("AWAITING_BUYER")],
     [t("Invitation acceptée", "Invitation accepted"), d.buyerAcceptedTermsAt ?? undefined],
     [t("Paiement confirmé", "Payment confirmed"), at("PAYMENT_CONFIRMED")],
@@ -16,7 +21,7 @@ export function Timeline({ d, lang, t }: { d: TransactionDetail; lang: Lang; t: 
     [t("Versement confirmé", "Seller paid"), at("PAYOUT_CONFIRMED")],
   ];
   const stopped = d.status === "CANCELLED" || d.status === "REFUNDED";
-  const shown = stopped ? [...steps.filter(([, x]) => x), [pick(STATUS[d.status], lang), at(d.status)] as [string, Date | undefined]] : steps;
+  const shown = stopped ? [...steps.filter(([, x]) => x), [statusLabel(d.status, !!d.payTiming, lang), at(d.status)] as [string, Date | undefined]] : steps;
   return (
     <ol>
       {shown.map(([label, date], i) => {
@@ -39,7 +44,7 @@ export function EventLog({ d, lang, t }: { d: TransactionDetail; lang: Lang; t: 
     <details className="mt-5 border-t border-line pt-2">
       <summary className="flex min-h-11 items-center font-semibold ">{t("Historique complet", "Full history")} ({d.events.length})</summary>
       <ul className="divide-y divide-line">
-        {d.events.map((e) => <li key={e.id} className="py-2.5"><p className="font-semibold">{pick(STATUS[e.toStatus], lang)}</p><p className="text-[0.95rem] text-soft">{who[e.by as keyof typeof who]}, {formatDateTime(e.createdAt, lang)}{e.note ? `. ${e.note}` : ""}</p></li>)}
+        {d.events.map((e) => <li key={e.id} className="py-2.5"><p className="font-semibold">{statusLabel(e.toStatus, !!d.payTiming, lang)}</p><p className="text-[0.95rem] text-soft">{who[e.by as keyof typeof who]}, {formatDateTime(e.createdAt, lang)}{e.note ? `. ${e.note}` : ""}</p></li>)}
       </ul>
     </details>
   );

@@ -8,7 +8,7 @@ import { DealHeader } from "@/components/deal-header";
 import { LangSwitch, ThemeToggle } from "@/components/prefs";
 import { buttonClass, ButtonLink, Empty, Notice, Rows, Section } from "@/components/ui";
 import { formatDate, formatDateTime, formatXaf } from "@/lib/format";
-import { CATEGORY, DELIVERY, pick } from "@/lib/labels";
+import { CATEGORY, DELIVERY, PAY_TIMING, pick } from "@/lib/labels";
 import { AppError } from "@/lib/errors";
 import { currentUser, i18n, load } from "@/server/page";
 import { getInvitation } from "@/server/services/transactions";
@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
     const { deal } = await getInvitation((await params).token, null);
     if (!deal) return base;
     const title = `${deal.product}, ${formatXaf(deal.priceXaf)}`;
-    const description = "Achat protégé avec TrustDeal. Vois le produit et les conditions.";
+    const description = deal.payTiming ? "Vois le produit, le prix et les conditions avant de dire oui." : "Achat protégé avec TrustDeal. Vois le produit et les conditions.";
     return { ...base, title, description, openGraph: { title, description, siteName: "TrustDeal" }, twitter: { card: "summary_large_image" } }; // image : opengraph-image.tsx
   } catch (e) { if (e instanceof AppError) return base; throw e; }
 }
@@ -65,7 +65,7 @@ export default async function Page({ params }: P) {
               <p className="mt-2 text-soft">{t("Le TrustScore compte les ventes terminées, les avis et les vérifications. C'est un repère, pas une garantie.", "The TrustScore counts completed deals, reviews and verifications. It is a guide, not a guarantee.")}</p>
             </Section>
             <Section title={t("Livraison et conditions", "Delivery and terms")} className="-order-2 lg:order-none">
-              <Rows items={[[t("Catégorie", "Category"), pick(CATEGORY[d.category], lang)], [t("Trajet", "Route"), `${d.sellerCity} ${t("vers", "to")} ${d.deliveryCity}`], [t("Livraison", "Delivery"), pick(DELIVERY[d.deliveryMethod], lang)], [t("Lien valable jusqu'au", "Link valid until"), formatDateTime(d.expiresAt, lang)]]} />
+              <Rows items={[[t("Catégorie", "Category"), pick(CATEGORY[d.category], lang)], [t("Trajet", "Route"), `${d.sellerCity} ${t("vers", "to")} ${d.deliveryCity}`], [t("Livraison", "Delivery"), pick(DELIVERY[d.deliveryMethod], lang)], ...(d.payTiming ? [[t("Paiement", "Payment"), pick(PAY_TIMING[d.payTiming], lang)] as [string, string]] : []), [t("Lien valable jusqu'au", "Link valid until"), formatDateTime(d.expiresAt, lang)]]} />
               <p className="mt-3 font-semibold">{t("Conditions de réception", "Conditions on delivery")}</p>
               <p className="whitespace-pre-line text-soft">{d.receiptConditions}</p>
             </Section>
@@ -74,8 +74,8 @@ export default async function Page({ params }: P) {
             <Section title={t("Ce que tu paies", "What you pay")} className="-order-1 lg:order-none">
               <Breakdown a={d} lang={lang} t={t} view="BUYER" />
             </Section>
-            <div className="-order-4 lg:order-last"><DealHeader seed={d.reference} status="AWAITING_BUYER" t={t} amount={formatXaf(d.totalPaidXaf, lang)} buyer={mine ? null : { name: t("Ta moitié", "Your half") }} seller={{ name: d.seller.name, you: mine }}
-              next={t("Quand tu paies, le partenaire garde la somme. Le vendeur est payé après ta confirmation.", "When you pay, the partner holds the amount. The seller is paid after you confirm.")} /></div>
+            <div className="-order-4 lg:order-last"><DealHeader seed={d.reference} status="AWAITING_BUYER" timing={d.payTiming} t={t} amount={formatXaf(d.totalPaidXaf, lang)} buyer={mine ? null : { name: t("Ta moitié", "Your half") }} seller={{ name: d.seller.name, you: mine }}
+              next={d.payTiming === "ON_DELIVERY" ? t("Tu paies le vendeur après avoir vérifié le produit.", "You pay the seller after checking the item.") : d.payTiming ? t("Le vendeur demande à être payé avant l'envoi. L'argent va directement chez lui : TrustDeal ne pourra pas te le rendre.", "The seller asks to be paid before shipping. The money goes straight to them: TrustDeal cannot return it.") : t("Quand tu paies, le partenaire garde la somme. Le vendeur est payé après ta confirmation.", "When you pay, the partner holds the amount. The seller is paid after you confirm.")} /></div>
             {mine ? (
               <Notice title={t("C'est ta transaction", "This is your deal")}>{t("Voici ce que voit ton acheteur.", "This is what your buyer sees.")} <a className="font-bold underline" href={`/transactions/${inv.transactionId}`}>{t("Retour aux détails", "Back to details")}</a></Notice>
             ) : user ? (

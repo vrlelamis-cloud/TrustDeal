@@ -11,6 +11,7 @@ import type { SessionUser } from "../session";
 import { requestOutflow } from "./payments";
 import { publicName } from "./transactions";
 import { transition } from "./transitions";
+import { refreshTrustScore } from "./trustscore";
 
 export const ACTIVE = ["OPEN", "UNDER_REVIEW", "INFO_REQUIRED"] as const;
 const url = (id: string) => `/litiges/${id}`;
@@ -21,7 +22,7 @@ export async function openDispute(user: SessionUser, transactionId: string, inpu
   if (!t) throw notFound();
   const by = t.sellerId === user.id ? "SELLER" : "BUYER";
   const d = await db.$transaction(async (tx) => {
-    await transition(tx, { id: t.id, from: t.status, to: "DISPUTED", by, actorId: user.id, data: { statusBeforeDispute: t.status } });
+    await transition(tx, { id: t.id, from: t.status, to: "DISPUTED", timing: t.payTiming, by, actorId: user.id, data: { statusBeforeDispute: t.status } });
     const files = await assertOwnFiles(tx, input.evidenceIds, user.id, "DISPUTE_EVIDENCE");
     const row = await tx.dispute.create({
       data: {
@@ -67,7 +68,7 @@ export async function getDispute(user: SessionUser, id: string, asAdmin = false)
       id: t.id, reference: t.reference, status: t.status, product: t.product.name, description: t.product.description, receiptConditions: t.receiptConditions,
       totalPaidXaf: t.totalPaidXaf, sellerNetXaf: t.sellerNetXaf, seller: publicName(t.seller), buyer: t.buyer && publicName(t.buyer),
       photoIds: t.product.photos.map((p) => p.id), shippedAt: t.delivery?.shippedAt ?? null, carrier: t.delivery?.carrier ?? null, trackingNumber: t.delivery?.trackingNumber ?? null,
-      wasShipped: t.statusBeforeDispute === "SHIPPED",
+      wasShipped: t.statusBeforeDispute === "SHIPPED", payTiming: t.payTiming, declaredMethod: t.declaredMethod, declaredRef: t.declaredRef, sellerPaidAt: t.sellerPaidAt,
       outflow: t.payments.filter((p) => p.kind !== "COLLECTION").map((p) => ({ id: p.id, kind: p.kind, status: p.status })),
     },
   };
@@ -119,18 +120,23 @@ export async function adminSetStatus(admin: SessionUser, id: string, status: "UN
  */
 export async function adminResolve(admin: SessionUser, id: string, outcome: DisputeOutcome, reason: string) {
   const d = await forAdmin(admin, id);
-  const resume = outcome === "RESUME_TRANSACTION";
+  const timing = d.transaction.payTiming, resume = outcome === "RESUME_TRANSACTION", end = outcome === "CANCEL_DEAL" ? "CANCELLED" as const : outcome === "COMPLETE_DEAL" ? "COMPLETED" as const : null;
+  // Sans argent gardé, l'équipe ne peut ni verser ni rembourser ; avec un prestataire, elle ne peut pas clore sans opération
+  if (!resume && !!timing !== !!end) throw conflict("Cette décision n'existe pas pour cette vente.", "This decision does not exist for this deal.", "OUTCOME_NOT_ALLOWED");
+  const final = resume || !!end;
   await db.$transaction(async (tx) => {
     const { count } = await tx.dispute.updateMany({
       where: { id, status: { in: [...ACTIVE] } },
-      data: { status: resume ? "CLOSED" : "RESOLVED", outcome, decisionNote: reason, resolvedAt: new Date(), closedAt: resume ? new Date() : null },
+      data: { status: final ? "CLOSED" : "RESOLVED", outcome, decisionNote: reason, resolvedAt: new Date(), closedAt: final ? new Date() : null },
     });
     if (!count) throw conflict("Ce litige est déjà tranché.", "This dispute has already been decided.");
-    if (resume) await transition(tx, { id: d.transactionId, from: "DISPUTED", to: d.transaction.statusBeforeDispute!, by: "ADMIN", actorId: admin.id, note: "Litige clos : la transaction reprend", data: { statusBeforeDispute: null } });
+    if (resume) await transition(tx, { id: d.transactionId, from: "DISPUTED", to: d.transaction.statusBeforeDispute!, timing, by: "ADMIN", actorId: admin.id, note: "Litige clos : la transaction reprend", data: { statusBeforeDispute: null } });
+    if (end) await transition(tx, { id: d.transactionId, from: "DISPUTED", to: end, timing, by: "ADMIN", actorId: admin.id, note: "Décision de l'équipe", data: end === "CANCELLED" ? { cancelledAt: new Date(), cancelReason: "Décision de l'équipe TrustDeal" } : {} });
     await tx.adminAction.create({ data: { adminId: admin.id, action: "dispute.resolved", targetType: "Dispute", targetId: id, reason, details: { outcome } } });
     await audit({ action: "dispute.resolved", actorId: admin.id, actorType: "ADMIN", targetType: "Dispute", targetId: id, metadata: { outcome } }, tx);
   });
   await notifyParties(id);
-  if (!resume)
+  if (end === "COMPLETED") for (const u of [d.transaction.sellerId, d.transaction.buyerId]) if (u) await refreshTrustScore(u);
+  if (!final)
     await requestOutflow(d.transactionId, outcome === "REFUND_BUYER" ? "REFUND" : "PAYOUT").catch((e) => console.error("[litige] opération à relancer", (e as Error).message));
 }

@@ -2,7 +2,11 @@
 
 Repérage fait en décembre 2026 par l'outil de développement, à partir de sources publiques. **Ce n'est pas un avis juridique.** À confier à un juriste camerounais.
 
-## 1. Services de paiement : bloquant
+## 0. Version officielle sans argent gardé
+
+TrustDeal n'encaisse et ne garde rien : l'acheteur paie le vendeur. Le point 1 ne devrait donc concerner que la future version avec prestataire, **à confirmer par le juriste**. Les points 2, 3 et 5 concernent aussi cette version. Les pièces d'identité y sont désactivées pour limiter les données collectées.
+
+## 1. Services de paiement : bloquant pour garder de l'argent
 
 Le règlement n° 04/18/CEMAC/UMAC/COBAC du 21 décembre 2018 réserve les services de paiement aux établissements de crédit, de microfinance et de paiement agréés. L'arrêté n° 0337/MINFI du 28 février 2024 précise l'agrément pour le paiement électronique au Cameroun. En mai 2025, le ministère des Finances a annoncé une action contre les fintechs sans agrément.
 

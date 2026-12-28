@@ -12,7 +12,7 @@ export const meetCode = (id: string, slot: number) => String(Number.parseInt(hma
 /** Le code prouve que les deux comptes de la vente sont là. Il ne prouve pas l'identité d'une personne. */
 export async function meet(user: SessionUser, id: string, now = Date.now()) {
   const { t, by } = await participant(user, id);
-  if (!canMeet(t.status)) throw conflict("La rencontre s'ouvre quand le paiement est gardé par le partenaire et se ferme à la réception.", "Meeting mode opens once the partner holds the payment and closes on delivery.", "MEET_CLOSED");
+  if (!canMeet(t.status)) throw t.payTiming ? conflict("La rencontre s'ouvre après l'accord et se ferme à la réception.", "Meeting mode opens once you agree and closes on delivery.", "MEET_CLOSED") : conflict("La rencontre s'ouvre quand le paiement est gardé par le partenaire et se ferme à la réception.", "Meeting mode opens once the partner holds the payment and closes on delivery.", "MEET_CLOSED");
   const slot = Math.floor(now / MEET_SLOT);
   // Le code suivant part avec l'actuel : les deux téléphones changent au même instant, même avec un réseau lent
   return { role: by, now, slotMs: MEET_SLOT, codes: [meetCode(id, slot), meetCode(id, slot + 1)] };

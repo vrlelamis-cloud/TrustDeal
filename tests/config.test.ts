@@ -19,6 +19,17 @@ describe("configuration", () => {
     vi.stubEnv("POSTGRES_URL", supa); vi.stubEnv("PAYMENT_PROVIDER", "partenaire"); vi.stubEnv("EMAIL_PROVIDER", "smtp"); vi.stubEnv("SMTP_URL", "smtp://x");
     await expect(load()).rejects.toThrow(/APP_SECRET/);
   });
+  it("version officielle : exige un contact, un éditeur et de vrais emails", async () => {
+    vi.stubEnv("POSTGRES_URL", supa); vi.stubEnv("PAYMENT_PROVIDER", "direct"); vi.stubEnv("CONTACT_EMAIL", ""); vi.stubEnv("PUBLISHER", "");
+    await expect(load()).rejects.toThrow(/email et SMS[\s\S]*CONTACT_EMAIL[\s\S]*PUBLISHER/);
+    vi.stubEnv("EMAIL_PROVIDER", "smtp"); vi.stubEnv("SMTP_URL", "smtp://x"); vi.stubEnv("CONTACT_EMAIL", "A@exemple.cm"); vi.stubEnv("PUBLISHER", "Test");
+    expect((await load()).CONTACT_EMAIL).toBe("a@exemple.cm");
+  });
+  it("Netlify : trois réglages suffisent", async () => {
+    vi.stubEnv("TD_HOST", "netlify"); vi.stubEnv("URL", "https://exemple.netlify.app"); vi.stubEnv("NETLIFY_DB_URL", "postgresql://u:un-mot-de-passe-long-123@db.exemple/x"); vi.stubEnv("EMAIL_PROVIDER", "");
+    vi.stubEnv("GMAIL_USER", "equipe@gmail.com"); vi.stubEnv("GMAIL_APP_PASSWORD", "abcd efgh ijkl mnop"); vi.stubEnv("PUBLISHER", "Test");
+    expect(await load()).toMatchObject({ PAYMENT_PROVIDER: "direct", EMAIL_PROVIDER: "smtp", CONTACT_EMAIL: "equipe@gmail.com", APP_URL: "https://exemple.netlify.app", CLIENT_IP_HEADER: "x-nf-client-connection-ip", SMTP_URL: "smtps://equipe%40gmail.com:abcdefghijklmnop@smtp.gmail.com:465" });
+  });
   it("mot de passe de base trop court : aucun secret déduit", async () => {
     vi.stubEnv("DATABASE_URL", "postgresql://a:court@localhost/x"); vi.stubEnv("PAYMENT_PROVIDER", "sandbox");
     await expect(load()).rejects.toThrow(/APP_SECRET/);

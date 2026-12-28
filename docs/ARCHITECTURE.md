@@ -13,6 +13,8 @@ tests/               tests unitaires et d'intégration
 
 Les écrans lisent les données par les services et écrivent toujours par l'API `/api/v1`. Une application mobile utilise la même API.
 
+**Paiement direct.** `Transaction.payTiming` vaut `ON_DELIVERY` ou `BEFORE_SHIPPING` ; absent, l'argent passe par un prestataire. Les étapes autorisées sont dans `DIRECT` (`src/lib/status.ts`). La base refuse à une vente directe tout statut « gardé », « versé » ou « remboursé » et toute commission.
+
 ## Cycle d'une transaction
 
 ```

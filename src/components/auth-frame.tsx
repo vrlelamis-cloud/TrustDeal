@@ -10,13 +10,13 @@ export type Scene = { seed?: string; left?: boolean; right?: boolean; coin?: boo
 
 /** Cadre commun à tous les écrans d'accès : la scène réagit à ce que la personne remplit. */
 export function AuthFrame({ title, sub, scene, children }: { title: string; sub?: string; scene: Scene; children: ReactNode }) {
-  const { t } = useI18n();
+  const { t, direct } = useI18n();
   const { caption, left = true, right = true, coin = left && right, state = "idle", seed } = scene;
   const gap = state === "ok" ? 0 : state === "error" ? 64 : left && right ? 8 : left || right ? 26 : 44;
   const facts = [
-    [t("L'acheteur paie", "The buyer pays"), t("Le partenaire de paiement garde l'argent.", "The payment partner holds the money.")],
-    [t("Le vendeur expédie", "The seller ships"), t("Il sait que le paiement est confirmé.", "They know the payment is confirmed.")],
-    [t("Le produit est vérifié", "The item is checked"), t("Le vendeur reçoit son argent.", "The seller gets their money.")],
+    [t("L'acheteur paie", "The buyer pays"), direct ? t("Après avoir vérifié le produit.", "After checking the item.") : t("Le partenaire de paiement garde l'argent.", "The payment partner holds the money.")],
+    [t("Le vendeur expédie", "The seller ships"), direct ? t("Le prix est déjà accepté par écrit.", "The price is already accepted in writing.") : t("Il sait que le paiement est confirmé.", "They know the payment is confirmed.")],
+    [t("Le produit est vérifié", "The item is checked"), direct ? t("L'acheteur peut le refuser.", "The buyer can refuse it.") : t("Le vendeur reçoit son argent.", "The seller gets their money.")],
   ];
   return (
     <div className="flex min-h-[calc(100dvh-2.25rem)] flex-col lg:grid lg:grid-cols-[1.1fr_1fr]">

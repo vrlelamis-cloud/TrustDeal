@@ -1,9 +1,10 @@
+import type { DirectMethod } from "@/generated/prisma/enums";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
-import { env, isDemoMode } from "@/lib/env";
+import { env, isDemoMode, isDirectMode } from "@/lib/env";
 import { AppError, conflict, notFound } from "@/lib/errors";
 import { computeBreakdown } from "@/lib/money";
-import { CLOSED, IN_PROGRESS } from "@/lib/status";
+import { CLOSED, DONE, FUNDS_HELD, IN_PROGRESS } from "@/lib/status";
 import type { CreateTransactionInput } from "@/lib/validation";
 import { isUuid } from "../api";
 import { audit } from "../audit";
@@ -30,6 +31,10 @@ export async function createTransaction(user: SessionUser, input: CreateTransact
   if (input.invitedEmail === user.email) throw conflict("Tu ne peux pas t'inviter toi-même.", "You cannot invite yourself.");
   const settings = await getSettings();
   // Le serveur recalcule tout : aucun total envoyé par le navigateur n'est utilisé
+  // Sans prestataire, l'acheteur paie le vendeur directement : à la remise si le vendeur ne dit rien
+  const direct = isDirectMode(), payTiming = direct ? (input.payTiming ?? "ON_DELIVERY") : null;
+  if (payTiming === "BEFORE_SHIPPING" && !input.payTo)
+    throw new AppError(422, "VALIDATION", "Dis à l'acheteur où te payer.", "Tell the buyer where to pay you.", { payTo: "Écris le numéro et le nom du compte|Write the number and account name" });
   const amounts = computeBreakdown({ priceXaf: input.priceXaf, deliveryFeeXaf: input.deliveryFeeXaf, commissionBps: settings.commissionBps, feePayer: input.feePayer });
   const token = randomToken(24);
   const t = await db.$transaction(async (tx) => {
@@ -40,7 +45,7 @@ export async function createTransaction(user: SessionUser, input: CreateTransact
       data: {
         reference: reference("TD"), productId: product.id, sellerId: user.id, ...amounts, feePayer: input.feePayer,
         sellerCity: input.sellerCity, deliveryCity: input.deliveryCity, deliveryMethod: input.deliveryMethod,
-        receiptConditions: input.receiptConditions, isDemo: isDemoMode(),
+        receiptConditions: input.receiptConditions, isDemo: isDemoMode(), payTiming, payTo: direct ? input.payTo || null : null,
         events: { create: { toStatus: "AWAITING_BUYER", actorType: "USER", actorId: user.id } },
         invitations: { create: { token, invitedEmail: input.invitedEmail, expiresAt: new Date(Date.now() + settings.invitationHours * 36e5) } },
       },
@@ -60,7 +65,7 @@ async function sendInvitation(email: string, product: string, token: string) {
 
 const mine = (id: string): Prisma.TransactionWhereInput => ({ OR: [{ sellerId: id }, { buyerId: id }] });
 const listSelect = {
-  id: true, reference: true, status: true, priceXaf: true, totalPaidXaf: true, sellerNetXaf: true, sellerId: true, buyerId: true, createdAt: true,
+  id: true, reference: true, status: true, priceXaf: true, totalPaidXaf: true, sellerNetXaf: true, sellerId: true, buyerId: true, createdAt: true, payTiming: true,
   product: { select: { name: true, category: true, photos: { select: { id: true }, orderBy: { position: "asc" }, take: 1 } } },
   seller: { select: { firstName: true, lastName: true } },
   buyer: { select: { firstName: true, lastName: true } },
@@ -71,7 +76,7 @@ export const PAGE = 20;
 
 type Row = Prisma.TransactionGetPayload<{ select: typeof listSelect }>;
 const toItem = (r: Row, userId: string) => ({
-  id: r.id, reference: r.reference, status: r.status, priceXaf: r.priceXaf, createdAt: r.createdAt,
+  id: r.id, reference: r.reference, status: r.status, priceXaf: r.priceXaf, createdAt: r.createdAt, payTiming: r.payTiming,
   product: r.product.name, category: r.product.category, photoId: r.product.photos[0]?.id ?? null,
   seller: publicName(r.seller), buyer: r.buyer && publicName(r.buyer), role: r.sellerId === userId ? ("SELLER" as const) : ("BUYER" as const),
 });
@@ -94,17 +99,18 @@ export type TransactionListItem = Awaited<ReturnType<typeof listTransactions>>["
 export async function dashboard(user: SessionUser) {
   const where = mine(user.id);
   // Ventes qui attendent un geste de cette personne, la plus ancienne d'abord
-  const todoWhere: Prisma.TransactionWhereInput = { OR: [{ sellerId: user.id, status: { in: ["AWAITING_BUYER", "SHIPMENT_AUTHORIZED"] } }, { buyerId: user.id, status: { in: ["AWAITING_PAYMENT", "SHIPPED"] } }] };
-  const [all, open, completed, disputes, recent, held, todo] = await Promise.all([
+  const todoWhere: Prisma.TransactionWhereInput = { OR: [{ sellerId: user.id, status: { in: ["AWAITING_BUYER", "SHIPMENT_AUTHORIZED"] } }, { sellerId: user.id, payTiming: { not: null }, status: { in: ["PAYMENT_PROCESSING", "RECEIVED"] } }, { buyerId: user.id, status: { in: ["AWAITING_PAYMENT", "SHIPPED"] } }] };
+  const [all, open, completed, disputes, recent, held, todo, going] = await Promise.all([
     db.transaction.count({ where }),
     db.transaction.count({ where: { ...where, status: { in: [...IN_PROGRESS] } } }),
-    db.transaction.count({ where: { ...where, status: "PAYOUT_CONFIRMED" } }),
+    db.transaction.count({ where: { ...where, status: { in: [...DONE] } } }),
     db.dispute.count({ where: { transaction: where, status: { in: ["OPEN", "UNDER_REVIEW", "INFO_REQUIRED"] } } }),
     listTransactions(user, "all", 1, 5),
-    db.transaction.aggregate({ where: { ...where, status: { in: ["PAYMENT_CONFIRMED", "SHIPMENT_AUTHORIZED", "SHIPPED", "RECEIVED", "DISPUTED"] } }, _sum: { totalPaidXaf: true } }),
+    db.transaction.aggregate({ where: { ...where, payTiming: null, status: { in: [...FUNDS_HELD] } }, _sum: { totalPaidXaf: true } }),
     db.transaction.findMany({ where: todoWhere, select: listSelect, orderBy: { updatedAt: "asc" }, take: 3 }),
+    db.transaction.aggregate({ where: { ...where, buyerId: { not: null }, status: { in: [...IN_PROGRESS] } }, _sum: { totalPaidXaf: true } }),
   ]);
-  return { todo: todo.map((r) => toItem(r, user.id)), all, open, completed, disputes, recent: recent.items, heldXaf: held._sum.totalPaidXaf ?? 0 };
+  return { todo: todo.map((r) => toItem(r, user.id)), all, open, completed, disputes, recent: recent.items, heldXaf: held._sum.totalPaidXaf ?? 0, openXaf: going._sum.totalPaidXaf ?? 0 };
 }
 
 export async function getTransaction(user: SessionUser, id: string) {
@@ -157,7 +163,7 @@ export async function getInvitation(token: string, user: SessionUser | null) {
       reference: t.reference, product: t.product.name, description: t.product.description, category: t.product.category,
       photoIds: t.product.photos.map((p) => p.id), priceXaf: t.priceXaf, deliveryFeeXaf: t.deliveryFeeXaf, commissionBps: t.commissionBps,
       commissionXaf: t.commissionXaf, commissionBuyerXaf: t.commissionBuyerXaf, totalPaidXaf: t.totalPaidXaf, feePayer: t.feePayer,
-      sellerCity: t.sellerCity, deliveryCity: t.deliveryCity, deliveryMethod: t.deliveryMethod, receiptConditions: t.receiptConditions,
+      sellerCity: t.sellerCity, deliveryCity: t.deliveryCity, deliveryMethod: t.deliveryMethod, receiptConditions: t.receiptConditions, payTiming: t.payTiming,
       expiresAt: inv.expiresAt, seller: { name: publicName(t.seller), since: t.seller.createdAt, score: trust.score, identityVerified: trust.factors.identity.verified, deals: trust.factors.deals.count },
     },
   };
@@ -175,7 +181,7 @@ export async function acceptInvitation(user: SessionUser, token: string) {
       where: { id: inv.id, status: "ACTIVE", expiresAt: { gt: new Date() } }, data: { status: "ACCEPTED", acceptedAt: new Date() },
     });
     if (!count) throw new AppError(410, "INVITATION_UNAVAILABLE", "Cette invitation n'est plus valable. Demande un nouveau lien au vendeur.", "This invitation is no longer valid. Ask the seller for a new link.");
-    await transition(tx, { id: t.id, from: "AWAITING_BUYER", to: "AWAITING_PAYMENT", by: "BUYER", actorId: user.id, data: { buyerId: user.id, buyerAcceptedTermsAt: new Date() } });
+    await transition(tx, { id: t.id, from: "AWAITING_BUYER", to: t.payTiming === "ON_DELIVERY" ? "SHIPMENT_AUTHORIZED" : "AWAITING_PAYMENT", timing: t.payTiming, by: "BUYER", actorId: user.id, data: { buyerId: user.id, buyerAcceptedTermsAt: new Date() } });
     await audit({ action: "invitation.accepted", actorId: user.id, targetType: "Transaction", targetId: t.id }, tx);
   });
   await notify(t.sellerId, "TRANSACTION_ACCEPTED", t.product.name, link(t.id));
@@ -217,7 +223,7 @@ export async function participant(user: SessionUser, id: string) {
 export async function cancelTransaction(user: SessionUser, id: string, reason: string) {
   const { t, by, other } = await participant(user, id);
   await db.$transaction(async (tx) => {
-    await transition(tx, { id, from: t.status, to: "CANCELLED", by, actorId: user.id, data: { cancelledAt: new Date(), cancelReason: reason } });
+    await transition(tx, { id, from: t.status, to: "CANCELLED", timing: t.payTiming, by, actorId: user.id, data: { cancelledAt: new Date(), cancelReason: reason } });
     await tx.transactionInvitation.updateMany({ where: { transactionId: id, status: "ACTIVE" }, data: { status: "REVOKED", revokedAt: new Date() } });
     await audit({ action: "transaction.cancelled", actorId: user.id, targetType: "Transaction", targetId: id }, tx);
   });
@@ -227,7 +233,7 @@ export async function cancelTransaction(user: SessionUser, id: string, reason: s
 export async function declareShipment(user: SessionUser, id: string, input: { carrier: string; trackingNumber?: string; note?: string }) {
   const { t, by } = await participant(user, id);
   await db.$transaction(async (tx) => {
-    await transition(tx, { id, from: t.status, to: "SHIPPED", by, actorId: user.id });
+    await transition(tx, { id, from: t.status, to: "SHIPPED", timing: t.payTiming, by, actorId: user.id });
     const data = { method: t.deliveryMethod, carrier: input.carrier, trackingNumber: input.trackingNumber || null, note: input.note || null, fromCity: t.sellerCity, toCity: t.deliveryCity, shippedAt: new Date() };
     await tx.delivery.upsert({ where: { transactionId: id }, create: { transactionId: id, ...data }, update: data });
     await audit({ action: "delivery.shipped", actorId: user.id, targetType: "Transaction", targetId: id }, tx);
@@ -235,10 +241,75 @@ export async function declareShipment(user: SessionUser, id: string, input: { ca
   await notify(t.buyerId, "SHIPMENT_DECLARED", t.product.name, `${link(id)}/livraison`);
 }
 
+type DirectPayment = { method?: DirectMethod; reference?: string };
+type Deal = Awaited<ReturnType<typeof participant>>["t"];
+const declared = (i: DirectPayment) => ({ declaredMethod: i.method, declaredRef: i.reference || null, declaredAt: new Date() });
+
+/** Paiement direct : l'acheteur a le produit en main. Payé d'avance, la vente est finie ; sinon il déclare aussi avoir payé. */
+async function receiveDirect(user: SessionUser, t: Deal, by: "BUYER" | "SELLER", input: DirectPayment) {
+  // Sans envoi déclaré, la remise en main propre se confirme directement
+  if (t.status === "SHIPMENT_AUTHORIZED" && t.deliveryMethod !== "HAND_DELIVERY") throw conflict("Le vendeur n'a pas encore déclaré l'envoi.", "The seller has not declared the shipment yet.");
+  const onDelivery = t.payTiming === "ON_DELIVERY";
+  if (onDelivery && !input.method) throw new AppError(422, "VALIDATION", "Dis comment tu as payé.", "Say how you paid.", { method: "Choisis un moyen de paiement|Choose a payment method" });
+  const now = new Date();
+  await db.$transaction(async (tx) => {
+    await transition(tx, { id: t.id, from: t.status, to: onDelivery ? "RECEIVED" : "COMPLETED", timing: t.payTiming, by, actorId: user.id, data: onDelivery ? declared(input) : {} });
+    await tx.delivery.upsert({
+      where: { transactionId: t.id }, update: { receivedAt: now },
+      create: { transactionId: t.id, method: t.deliveryMethod, carrier: "Remise en main propre", fromCity: t.sellerCity, toCity: t.deliveryCity, shippedAt: now, receivedAt: now },
+    });
+    await audit({ action: "delivery.received", actorId: user.id, targetType: "Transaction", targetId: t.id }, tx);
+  });
+  if (onDelivery) await notify(t.sellerId, "PAYMENT_DECLARED", t.product.name, link(t.id));
+  else await finished(t);
+}
+async function finished(t: Deal) {
+  for (const u of [t.sellerId, t.buyerId]) if (u) { await notify(u, "TRANSACTION_COMPLETED", t.product.name, link(t.id)); await refreshTrustScore(u); }
+}
+
+/** L'acheteur dit avoir payé le vendeur. TrustDeal le note et demande au vendeur de vérifier. */
+export async function declarePayment(user: SessionUser, id: string, input: DirectPayment) {
+  const { t, by } = await participant(user, id);
+  await db.$transaction(async (tx) => {
+    await transition(tx, { id, from: t.status, to: "PAYMENT_PROCESSING", timing: t.payTiming ?? "BEFORE_SHIPPING", by, actorId: user.id, data: declared(input) });
+    await audit({ action: "direct.payment_declared", actorId: user.id, targetType: "Transaction", targetId: id }, tx);
+  });
+  await notify(t.sellerId, "PAYMENT_DECLARED", t.product.name, link(id));
+}
+
+/** Seul le vendeur peut dire que l'argent est arrivé chez lui. */
+export async function answerPayment(user: SessionUser, id: string, received: boolean) {
+  const { t, by } = await participant(user, id);
+  if (by !== "SELLER") throw notFound();
+  const onDelivery = t.payTiming === "ON_DELIVERY";
+  if (!received && onDelivery) throw conflict("L'acheteur a déjà le produit : signale un problème.", "The buyer already has the item: report a problem.");
+  await db.$transaction(async (tx) => {
+    await transition(tx, { id, from: t.status, to: onDelivery ? "COMPLETED" : received ? "SHIPMENT_AUTHORIZED" : "AWAITING_PAYMENT", timing: t.payTiming ?? "ON_DELIVERY", by, actorId: user.id,
+      note: received ? "Le vendeur confirme avoir reçu l'argent" : "Le vendeur n'a rien reçu", data: { sellerPaidAt: received ? new Date() : null } });
+    await audit({ action: received ? "direct.payment_received" : "direct.payment_missing", actorId: user.id, targetType: "Transaction", targetId: id }, tx);
+  });
+  if (onDelivery) await finished(t);
+  else await notify(t.buyerId, received ? "PAYMENT_CONFIRMED" : "PAYMENT_FAILED", t.product.name, link(id));
+}
+
+/** Le vendeur n'a ni confirmé ni signalé de problème : la vente se termine seule, sans dire que l'argent est arrivé. */
+export const AUTO_CLOSE_DAYS = 7;
+export async function closeSilent(now = Date.now()) {
+  const rows = await db.transaction.findMany({ where: { status: "RECEIVED", payTiming: "ON_DELIVERY", updatedAt: { lt: new Date(now - AUTO_CLOSE_DAYS * 864e5) } }, take: 50, include: { product: true } });
+  for (const t of rows) {
+    try {
+      await db.$transaction((tx) => transition(tx, { id: t.id, from: "RECEIVED", to: "COMPLETED", timing: t.payTiming, by: "SYSTEM", note: `Sans réponse du vendeur pendant ${AUTO_CLOSE_DAYS} jours` }));
+      await finished(t);
+    } catch (e) { console.error("[clôture]", t.id, (e as Error).message); }
+  }
+  return rows.length;
+}
+
 /** Refusé si un litige est ouvert : DISPUTED → RECEIVED n'existe pas dans les transitions. */
-export async function confirmReceipt(user: SessionUser, id: string) {
+export async function confirmReceipt(user: SessionUser, id: string, input: DirectPayment = {}) {
   const { t, by } = await participant(user, id);
   if (t.status === "DISPUTED") throw conflict("Un litige est en cours : la réception ne peut pas être confirmée avant la décision.", "A dispute is open: receipt cannot be confirmed before the decision.", "DISPUTE_OPEN");
+  if (t.payTiming) return receiveDirect(user, t, by, input);
   await db.$transaction(async (tx) => {
     await transition(tx, { id, from: t.status, to: "RECEIVED", by, actorId: user.id });
     await tx.delivery.update({ where: { transactionId: id }, data: { receivedAt: new Date() } });
@@ -251,7 +322,7 @@ export async function confirmReceipt(user: SessionUser, id: string) {
 
 export async function reviewSeller(user: SessionUser, id: string, rating: number, comment?: string) {
   const { t, by } = await participant(user, id);
-  if (by !== "BUYER" || t.status !== "PAYOUT_CONFIRMED") throw conflict("Tu pourras noter le vendeur quand la transaction sera terminée.", "You can rate the seller once the deal is complete.");
+  if (by !== "BUYER" || !DONE.includes(t.status)) throw conflict("Tu pourras noter le vendeur quand la transaction sera terminée.", "You can rate the seller once the deal is complete.");
   if (await db.review.findUnique({ where: { transactionId: id } })) throw conflict("Tu as déjà noté ce vendeur pour cette transaction.", "You already rated this seller for this deal.");
   await db.review.create({ data: { transactionId: id, authorId: user.id, targetId: t.sellerId, rating, comment: comment || null } });
   await refreshTrustScore(t.sellerId);
@@ -260,11 +331,14 @@ export async function reviewSeller(user: SessionUser, id: string, rating: number
 export async function revenues(user: SessionUser) {
   const [paid, held, rows] = await Promise.all([
     db.payment.aggregate({ where: { kind: "PAYOUT", status: "CONFIRMED", transaction: { sellerId: user.id } }, _sum: { amountXaf: true } }),
-    db.transaction.aggregate({ where: { sellerId: user.id, status: { in: ["SHIPMENT_AUTHORIZED", "SHIPPED", "RECEIVED", "DISPUTED"] } }, _sum: { sellerNetXaf: true } }),
+    db.transaction.aggregate({ where: { sellerId: user.id, payTiming: null, status: { in: ["SHIPMENT_AUTHORIZED", "SHIPPED", "RECEIVED", "DISPUTED"] } }, _sum: { sellerNetXaf: true } }),
     db.payment.findMany({
       where: { kind: "PAYOUT", transaction: { sellerId: user.id } }, orderBy: { createdAt: "desc" }, take: 50,
       select: { id: true, amountXaf: true, status: true, createdAt: true, transaction: { select: { id: true, reference: true, product: { select: { name: true } } } } },
     }),
   ]);
-  return { paidXaf: paid._sum.amountXaf ?? 0, heldXaf: held._sum.sellerNetXaf ?? 0, rows };
+  // Ventes payées directement : montants déclarés par le vendeur, pas vérifiés par TrustDeal
+  const direct = await db.transaction.findMany({ where: { sellerId: user.id, payTiming: { not: null }, sellerPaidAt: { not: null } }, orderBy: { sellerPaidAt: "desc" }, take: 50, select: { id: true, sellerNetXaf: true, sellerPaidAt: true, product: { select: { name: true } } } });
+  const declared = await db.transaction.aggregate({ where: { sellerId: user.id, payTiming: { not: null }, sellerPaidAt: { not: null } }, _sum: { sellerNetXaf: true } });
+  return { direct, declaredXaf: declared._sum.sellerNetXaf ?? 0, paidXaf: paid._sum.amountXaf ?? 0, heldXaf: held._sum.sellerNetXaf ?? 0, rows };
 }

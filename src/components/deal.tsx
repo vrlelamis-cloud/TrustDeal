@@ -25,10 +25,10 @@ export function DealItem({ d, lang, t }: { d: TransactionListItem; lang: Lang; t
           {d.role === "BUYER" ? t("Tu achètes à", "You are buying from") : d.buyer ? t("Tu vends à", "You are selling to") : t("Tu vends, aucun acheteur pour l'instant", "You are selling, no buyer yet")}{" "}
           <b className="font-semibold text-ink">{d.role === "BUYER" ? d.seller : d.buyer}</b>
         </p>
-        <p className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1"><StatusPill status={d.status} lang={lang} /><span className="text-[0.95rem] text-soft">{formatDate(d.createdAt, lang)}</span></p>
+        <p className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1"><StatusPill status={d.status} lang={lang} direct={!!d.payTiming} /><span className="text-[0.95rem] text-soft">{formatDate(d.createdAt, lang)}</span></p>
       </div>
       <div className="flex shrink-0 flex-col items-center justify-between">
-        <DealSeal seed={d.reference} status={d.status} mini className="size-14" />
+        <DealSeal seed={d.reference} status={d.status} timing={d.payTiming} mini className="size-14" />
         <Link href={`/transactions/${d.id}`} className="-mb-2 inline-flex min-h-11 items-center font-semibold underline decoration-line decoration-2 underline-offset-4 group-hover:decoration-ink after:absolute after:inset-0 after:rounded-sheet" aria-label={`${t("Détails", "Details")} : ${d.product}`}>{t("Détails", "Details")}</Link>
       </div>
     </div></li>
@@ -43,10 +43,10 @@ export function Breakdown({ a, lang, t, view }: { a: Amounts; lang: Lang; t: T; 
   const rows: [React.ReactNode, React.ReactNode][] = [
     [t("Prix du produit", "Item price"), <span key="p" className="amount">{formatXaf(a.priceXaf, lang)}</span>],
     [t("Frais de livraison", "Delivery fee"), <span key="d" className="amount">{formatXaf(a.deliveryFeeXaf, lang)}</span>],
-    [<span key="k">{t("Commission", "Fee")} ({rate} %)<span className="block text-[0.95rem]">{payer}</span></span>, <span key="c" className="amount">{formatXaf(a.commissionXaf, lang)}</span>],
+    ...(a.commissionXaf === 0 ? [] : [[<span key="k">{t("Commission", "Fee")} ({rate} %)<span className="block text-[0.95rem]">{payer}</span></span>, <span key="c" className="amount">{formatXaf(a.commissionXaf, lang)}</span>] as [React.ReactNode, React.ReactNode]]),
   ];
   if (view !== "SELLER" || a.feePayer !== "SELLER") rows.push([<b key="t" className="text-ink">{t("Total payé par l'acheteur", "Total paid by the buyer")}</b>, <span key="tv" className="amount text-xl text-buyer-ink">{formatXaf(a.totalPaidXaf, lang)}</span>]);
-  if (view !== "BUYER" && a.sellerNetXaf !== undefined)
+  if (view !== "BUYER" && a.commissionXaf > 0 && a.sellerNetXaf !== undefined)
     rows.push([<span key="n"><b className="text-ink">{t("Le vendeur reçoit", "The seller receives")}</b>{seller > 0 && <span className="block text-[0.95rem]">{t("après", "after")} {formatXaf(seller, lang)} {t("de commission", "fee")}</span>}</span>, <span key="nv" className="amount text-xl text-safe-ink">{formatXaf(a.sellerNetXaf, lang)}</span>]);
   return <Rows items={rows} />;
 }

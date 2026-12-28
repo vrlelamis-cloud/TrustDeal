@@ -1,7 +1,7 @@
 "use client";
 import { useId, useMemo, type CSSProperties, type ReactNode } from "react";
-import type { TransactionStatus } from "@/generated/prisma/enums";
-import { COIN_X, dial as dialAngles, RIM, SEAL, sealArt, SOCKET, type Place, type SealArt } from "@/lib/seal";
+import type { PayTiming, TransactionStatus } from "@/generated/prisma/enums";
+import { COIN_X, dial as dialAngles, RIM, sealArt, sealState, SOCKET, type Place, type SealArt } from "@/lib/seal";
 
 type Side = "left" | "right";
 export type SealTone = "live" | "done" | "blocked" | "void";
@@ -72,7 +72,7 @@ export function Seal({ seed, lit = 4, place = null, gap = 0, tone = "live", mood
 }
 
 /** Sceau d'une vente réelle, dans l'état où elle se trouve. */
-export function DealSeal({ seed, status, ...p }: { seed: string; status: TransactionStatus; ground?: boolean; mini?: boolean; className?: string; intro?: boolean; mood?: SealMood }) {
-  const s = SEAL[status];
+export function DealSeal({ seed, status, timing = null, ...p }: { seed: string; status: TransactionStatus; timing?: PayTiming | null; ground?: boolean; mini?: boolean; className?: string; intro?: boolean; mood?: SealMood }) {
+  const s = sealState(status, timing);
   return <Seal seed={seed} lit={s.lit} place={s.place} gap={p.mini ? (s.gap ? 26 : 0) : s.gap} tone={s.tone} buyer={s.buyerHere} mood={!p.mini && status === "PAYMENT_PROCESSING" ? "wait" : "idle"} {...p} />;
 }

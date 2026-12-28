@@ -1,4 +1,4 @@
-import type { TransactionStatus } from "@/generated/prisma/enums";
+import type { PayTiming, TransactionStatus } from "@/generated/prisma/enums";
 
 /**
  * Le sceau d'une vente : un dessin gravé (guilloche) calculé à partir de sa référence.
@@ -89,9 +89,16 @@ export const SEAL: Record<TransactionStatus, SealState> = {
   SHIPPED: live(3, "held", 16),
   RECEIVED: live(4, "held", 0),
   PAYOUT_CONFIRMED: { lit: 4, place: "seller", gap: 0, tone: "done", buyerHere: true },
+  COMPLETED: { lit: 4, place: "seller", gap: 0, tone: "done", buyerHere: true },
   DISPUTED: { lit: 2, place: "blocked", gap: 62, tone: "blocked", buyerHere: true },
   CANCELLED: { lit: 0, place: "buyer", gap: 62, tone: "void", buyerHere: true },
   REFUNDED: { lit: 0, place: "buyer", gap: 62, tone: "void", buyerHere: true },
 };
+/** Paiement direct : la pièce n'est jamais au centre, car personne ne garde l'argent entre les deux. */
+const DIRECT_SEAL: Record<PayTiming, Partial<Record<TransactionStatus, SealState>>> = {
+  ON_DELIVERY: { SHIPMENT_AUTHORIZED: live(1, "buyer", 44), SHIPPED: live(3, "buyer", 16), RECEIVED: live(4, "moving", 0), DISPUTED: { lit: 1, place: "buyer", gap: 62, tone: "blocked", buyerHere: true } },
+  BEFORE_SHIPPING: { SHIPMENT_AUTHORIZED: live(2, "seller", 30), SHIPPED: live(3, "seller", 16), DISPUTED: { lit: 1, place: "moving", gap: 62, tone: "blocked", buyerHere: true } },
+};
+export const sealState = (s: TransactionStatus, timing: PayTiming | null = null): SealState => (timing && DIRECT_SEAL[timing][s]) || SEAL[s];
 /** Où se pose la pièce, dans le repère du sceau. Trois arrêts : acheteur, partenaire, vendeur. */
 export const COIN_X: Record<Place, number> = { buyer: 142, moving: 320, held: 500, blocked: 500, seller: 858 };
